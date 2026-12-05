@@ -1,103 +1,107 @@
-function nameOf(room, id) {
-  return room.seats.find((seat) => seat.id === id)?.name || "Người chơi";
+import { scoreHand } from "./cards.js";
+import { allReady, allReplay } from "./round.js";
+
+function faceUp(cards) {
+  return (cards || []).map((card) => ({ ...card, up: true }));
 }
 
-function joinNames(names) {
-  if (names.length <= 1) return names[0] || "";
-  if (names.length === 2) return `${names[0]} và ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} và ${names.at(-1)}`;
+function faceDown(count) {
+  return Array.from({ length: count }, () => ({ up: false }));
 }
 
-function banner(room) {
-  const names = room.result.topIds.map((id) => nameOf(room, id));
-  const playing = room.seats.filter((seat) => room.result.outcomes[seat.id]).length;
-  if (room.result.topIds.length === playing && playing > 1) {
-    return `Cả bàn hòa với ${room.result.best} điểm.`;
-  }
-  if (room.result.topIds.length === 1) {
-    return `${names[0]} thắng hiệp này với ${room.result.best} điểm.`;
-  }
-  return `${joinNames(names)} hòa với ${room.result.best} điểm.`;
+function cardCount(room, seat) {
+  if (room.phase === "play") return seat.inHand ? 3 : 0;
+  return room.dealt?.[seat.id] || 0;
 }
 
-function scoresLine(room) {
-  return room.seats
-    .filter((seat) => room.result.scores[seat.id] !== undefined)
-    .map((seat) => `${seat.name} ${room.result.scores[seat.id]}`)
-    .join(" · ");
+function cardState(room, seat, myId, looked, myCards) {
+  if (room.phase === "lobby" || room.phase === "shuffling") return "none";
+  if (room.phase === "result") return room.replay[seat.id] || !room.revealed[seat.id] ? "none" : "flip";
+  if (room.revealed[seat.id]) return "flip";
+  if (!seat.inHand || cardCount(room, seat) === 0) return "none";
+  if (seat.id === myId && looked && myCards) return "look";
+  return "init";
 }
 
-function statusText(room, myId) {
-  const me = room.seats.find((seat) => seat.id === myId);
-  if (room.phase === "lobby") {
-    if (room.seats.length < 2) return "Chờ thêm người. Cần ít nhất 2 người.";
-    const ready = room.seats.filter((seat) => room.ready[seat.id]).length;
-    return `Sẵn sàng ${ready}/${room.seats.length}. Đủ người bấm thì xào bài.`;
-  }
-  if (room.phase === "shuffling") return "Đang xào bài.";
-  if (room.phase === "dealing") return "Đang chia bài.";
-  if (room.phase === "play") {
-    if (!me?.inHand) return "Bạn vào giữa hiệp. Chờ hiệp sau.";
-    if (room.flipped[myId]) return "Đã lật. Chờ người khác.";
-    return "Xem bài của mình, rồi lật khi muốn.";
-  }
-  if (!me?.inHand) return "Bấm Chơi lại để vào hiệp sau.";
-  const replay = room.seats.filter((seat) => room.replay[seat.id]).length;
-  return `Chơi lại ${replay}/${room.seats.length}. Đủ người bấm thì xào hiệp mới.`;
+function tableCards(state, room, seat) {
+  if (state === "flip") return faceUp(room.revealed[seat.id]);
+  if (state === "init" || state === "look") return faceDown(cardCount(room, seat));
+  return [];
+}
+
+function handCards(state, table, myCards) {
+  if (state === "look") return faceUp(myCards);
+  return table;
+}
+
+function resultPopup(room) {
+  if (room.phase !== "result" || !room.result) return null;
+  const solo = room.result.topIds.length === 1;
+  const names = room.result.topIds
+    .map((id) => room.seats.find((seat) => seat.id === id)?.name)
+    .filter(Boolean);
+  const winner = solo ? room.seats.find((seat) => seat.id === room.result.topIds[0]) : null;
+  return {
+    handId: room.handId,
+    draw: !solo,
+    names,
+    score: room.result.best,
+    cards: winner ? tableCards(cardState(room, winner, "", false, null), room, winner) : [],
+  };
 }
 
 export function toVisible({ room, myId, myCards, looked, isHost, lookPending, notice }) {
   const me = room.seats.find((seat) => seat.id === myId);
   const inHand = Boolean(me?.inHand);
   let action = null;
-  if (room.phase === "lobby") action = room.ready[myId] ? "ready-done" : "ready";
-  else if (room.phase === "play" && inHand) {
+  if (room.phase === "lobby") {
+    action = room.ready[myId] ? "ready-done" : "ready";
+  } else if (room.phase === "play" && inHand) {
     if (!looked) action = lookPending ? "look-pending" : "look";
     else if (!room.flipped[myId]) action = "flip";
     else action = "flip-done";
-  } else if (room.phase === "result") action = room.replay[myId] ? "replay-done" : "replay";
+  } else if (room.phase === "result") {
+    action = room.replay[myId] ? "replay-done" : "replay";
+  }
+  const showDeal = isHost && (room.phase === "lobby" || room.phase === "result");
+  const canDeal = showDeal && (allReady(room, myId) || allReplay(room, myId));
 
   const seats = room.seats.map((seat) => {
-    const revealed = room.revealed[seat.id];
-    let cards = [];
-    if (room.phase !== "lobby" && room.phase !== "result") {
-      if (revealed) cards = revealed.map((card) => ({ ...card, up: true }));
-      else cards = Array.from({ length: room.dealt[seat.id] || 0 }, () => ({ up: false }));
-    }
+    const state = cardState(room, seat, myId, looked, myCards);
+    const cards = tableCards(state, room, seat);
+    const shown = state === "flip" ? cards : [];
     return {
-      id: seat.id,
-      name: seat.name,
-      isMe: seat.id === myId,
-      inHand: seat.inHand,
-      ready: Boolean(room.ready[seat.id]),
-      cards,
-      fresh: room.pulseSeatId === seat.id,
-      score: room.result?.scores?.[seat.id] ?? null,
-      outcome: room.result?.outcomes?.[seat.id] ?? null,
-      stats: room.stats[seat.id] || { hands: 0, wins: 0, draws: 0, losses: 0 },
+    id: seat.id,
+    name: seat.name,
+    place: seat.place,
+    isMe: seat.id === myId,
+    inHand: seat.inHand,
+    ready: Boolean(room.ready[seat.id]),
+    cardState: state,
+    cards,
+    hand: handCards(state, cards, myCards),
+    publicCards: shown,
+    fresh: room.pulseSeatId === seat.id,
+    score: room.result?.scores?.[seat.id] ?? (shown.length === 3 ? scoreHand(shown) : null),
+    outcome: room.result?.outcomes?.[seat.id] ?? null,
+    replayed: Boolean(room.replay[seat.id]),
+    top: room.result?.outcomes?.[seat.id] === "win" || room.result?.outcomes?.[seat.id] === "draw",
+    wins: room.stats[seat.id]?.wins || 0,
     };
   });
-
-  let myHand = [];
-  if (inHand && (room.phase === "dealing" || room.phase === "play")) {
-    if (room.phase === "play" && looked && myCards) myHand = myCards.map((card) => ({ ...card, up: true }));
-    else {
-      const count = room.phase === "play" ? 3 : room.dealt[myId] || 0;
-      myHand = Array.from({ length: count }, () => ({ up: false }));
-    }
-  }
 
   return {
     phase: room.phase,
     isHost,
+    count: room.seats.length,
     seats,
-    myHand,
     action,
+    showDeal,
+    canDeal,
     notice: notice || "",
-    status: statusText(room, myId),
-    banner: room.result ? banner(room) : "",
-    scoresLine: room.result ? scoresLine(room) : "",
     canReorder: isHost && (room.phase === "lobby" || room.phase === "result"),
     shuffling: room.phase === "shuffling",
+    resultPopup: resultPopup(room),
+    history: [...(room.history || [])].reverse(),
   };
 }

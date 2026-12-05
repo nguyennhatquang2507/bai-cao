@@ -63,9 +63,49 @@
 .card.is-fresh { animation: arrive 0.35s ease-out; }
 
 .mini-cards {
-  display: flex;
-  gap: 0.25rem;
-  min-height: 3.35rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.16rem;
+  width: 100%;
+}
+
+.history .mini-cards {
+  width: 5.6rem;
+  flex: 0 0 auto;
+}
+
+.seat .mini-cards {
+  width: min(100%, 4.1rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mini-cards.is-large {
+  width: auto;
+  grid-template-columns: repeat(3, 4.3rem);
+}
+
+.seat .card,
+.history .card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+
+.seat .card {
+  width: 100%;
+  max-width: 1.25rem;
+  height: auto;
+}
+
+.seat .card .corner,
+.history .card .corner {
+  padding: 0.1rem 0 0 0.12rem;
+  font-size: 0.72rem;
+}
+
+.seat .card .pip,
+.history .card .pip {
+  font-size: 0.9rem;
 }
 
 @keyframes arrive {

@@ -27,10 +27,25 @@
   background: rgba(8, 18, 14, 0.35);
 }
 
-.panel h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+.home-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.home-actions button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 0.6rem;
+  padding-right: 0.6rem;
+}
+
+.sheet .home-error {
+  color: var(--danger);
+}
+
+.sheet input,
+.sheet button {
+  width: 100%;
 }
 
 label {

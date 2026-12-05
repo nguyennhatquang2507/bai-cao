@@ -15,12 +15,20 @@ function omit(source, id) {
   return next;
 }
 
+function firstFreePlace(seats) {
+  const used = new Set(seats.map((seat) => seat.place));
+  for (let place = 1; place <= 8; place += 1) {
+    if (!used.has(place)) return place;
+  }
+  return null;
+}
+
 export function createRoom(player) {
   return {
     seq: 0,
     handId: 0,
     phase: "lobby",
-    seats: [{ id: player.id, name: player.name, inHand: true }],
+    seats: [{ id: player.id, name: player.name, inHand: true, place: 1 }],
     ready: {},
     flipped: {},
     replay: {},
@@ -28,6 +36,7 @@ export function createRoom(player) {
     dealt: {},
     pulseSeatId: null,
     result: null,
+    history: [],
     stats: { [player.id]: blankStats() },
   };
 }
@@ -40,12 +49,13 @@ export function acceptSnapshot(previous, incoming) {
 
 export function addSeat(room, player) {
   if (room.seats.some((seat) => seat.id === player.id)) return room;
-  if (room.seats.length >= 8) return room;
+  const place = firstFreePlace(room.seats);
+  if (place === null) return room;
   return {
     ...room,
     seats: [
       ...room.seats,
-      { id: player.id, name: player.name, inHand: room.phase === "lobby" },
+      { id: player.id, name: player.name, inHand: room.phase === "lobby", place },
     ],
     stats: { ...room.stats, [player.id]: blankStats() },
   };
@@ -64,14 +74,27 @@ export function removeSeat(room, id) {
   };
 }
 
+export function dealOrder(room) {
+  return room.seats.slice().sort((a, b) => a.place - b.place);
+}
+
 export function moveSeat(room, id, direction) {
   if (room.phase !== "lobby" && room.phase !== "result") return room;
-  const index = room.seats.findIndex((seat) => seat.id === id);
-  const target = index + direction;
-  if (index < 0 || target < 0 || target >= room.seats.length) return room;
-  const seats = room.seats.slice();
-  [seats[index], seats[target]] = [seats[target], seats[index]];
-  return { ...room, seats };
+  if (direction !== -1 && direction !== 1) return room;
+  const seat = room.seats.find((item) => item.id === id);
+  if (!seat) return room;
+  const nextPlace = direction === 1
+    ? (seat.place === 8 ? 1 : seat.place + 1)
+    : (seat.place === 1 ? 8 : seat.place - 1);
+  const other = room.seats.find((item) => item.place === nextPlace);
+  return {
+    ...room,
+    seats: room.seats.map((item) => {
+      if (item.id === id) return { ...item, place: nextPlace };
+      if (other && item.id === other.id) return { ...item, place: seat.place };
+      return item;
+    }),
+  };
 }
 
 export function markReady(room, id) {
@@ -93,12 +116,17 @@ export function markFlipped(room, id, cards) {
   };
 }
 
-export function allReady(room) {
-  return room.phase === "lobby" && room.seats.length >= 2 && room.seats.every((seat) => room.ready[seat.id]);
+function othersReady(room, hostId, flag) {
+  const others = room.seats.filter((seat) => seat.id !== hostId);
+  return others.length >= 1 && others.every((seat) => flag[seat.id]);
 }
 
-export function allReplay(room) {
-  return room.phase === "result" && room.seats.length >= 2 && room.seats.every((seat) => room.replay[seat.id]);
+export function allReady(room, hostId) {
+  return room.phase === "lobby" && othersReady(room, hostId, room.ready);
+}
+
+export function allReplay(room, hostId) {
+  return room.phase === "result" && othersReady(room, hostId, room.replay);
 }
 
 export function allFlipped(room) {
@@ -149,25 +177,43 @@ export function cancelRound(room) {
 
 export function finishHand(room, judged, scores) {
   const stats = { ...room.stats };
-  for (const seat of room.seats) {
-    if (!seat.inHand) continue;
-    const prev = stats[seat.id];
-    const outcome = judged.outcomes[seat.id];
-    stats[seat.id] = {
-      hands: prev.hands + 1,
-      wins: prev.wins + (outcome === "win" ? 1 : 0),
-      draws: prev.draws + (outcome === "draw" ? 1 : 0),
-      losses: prev.losses + (outcome === "loss" ? 1 : 0),
-    };
-  }
+  const players = dealOrder(room)
+    .filter((seat) => seat.inHand)
+    .map((seat) => {
+      const prev = stats[seat.id];
+      const outcome = judged.outcomes[seat.id];
+      stats[seat.id] = {
+        hands: prev.hands + 1,
+        wins: prev.wins + (outcome === "win" ? 1 : 0),
+        draws: prev.draws + (outcome === "draw" ? 1 : 0),
+        losses: prev.losses + (outcome === "loss" ? 1 : 0),
+      };
+      return {
+        name: seat.name,
+        score: scores[seat.id],
+        outcome,
+        cards: room.revealed[seat.id].map((card) => ({ ...card })),
+      };
+    });
+  const solo = judged.topIds.length === 1;
+  const winner = solo ? players.find((player) => player.outcome === "win") : null;
   return {
     ...room,
     phase: "result",
-    revealed: {},
     dealt: {},
     pulseSeatId: null,
     ready: {},
     result: { scores, best: judged.best, topIds: judged.topIds, outcomes: judged.outcomes },
+    history: [
+      ...(room.history || []),
+      {
+        handId: room.handId,
+        draw: !solo,
+        winnerName: winner ? winner.name : "",
+        winnerCards: winner ? winner.cards : [],
+        players,
+      },
+    ],
     stats,
   };
 }

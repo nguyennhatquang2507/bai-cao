@@ -9,6 +9,7 @@ import {
   cancelRound,
   cleanName,
   createRoom,
+  dealOrder,
   dealTo,
   finishHand,
   markFlipped,
@@ -21,6 +22,38 @@ import { toVisible } from "./visible.js";
 
 const DEAL_MS = 600;
 const SHUFFLE_MS = 1000;
+
+function cleanDevice(value) {
+  if (typeof value !== "string") return "";
+  const device = value.trim().toLowerCase();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(device) ? device : "";
+}
+
+function closeAfterSend(conn) {
+  const channel = conn?.dataChannel;
+  let closed = false;
+  const finish = () => {
+    if (closed) return;
+    closed = true;
+    try {
+      conn.close();
+    } catch {
+      // Kết nối đã đóng.
+    }
+  };
+  const timer = setTimeout(finish, 700);
+  if (!channel || channel.readyState !== "open") return;
+  const done = () => {
+    clearTimeout(timer);
+    setTimeout(finish, 150);
+  };
+  if (channel.bufferedAmount === 0) {
+    done();
+    return;
+  }
+  channel.bufferedAmountLowThreshold = 0;
+  channel.addEventListener("bufferedamountlow", done, { once: true });
+}
 
 function wait(ms) {
   return new Promise((resolve) => {
@@ -38,6 +71,8 @@ export function createHostSession({ me, send, onChange }) {
   let lookPending = false;
   let notice = "";
   const conns = new Map();
+  const devices = new Map();
+  const banned = new Set();
 
   function render() {
     onChange(toVisible({
@@ -71,7 +106,7 @@ export function createHostSession({ me, send, onChange }) {
     notice = "";
     const token = handToken + 1;
     handToken = token;
-    const order = room.seats.map((seat) => seat.id);
+    const order = dealOrder(room).map((seat) => seat.id);
     room = beginRound(room);
     resetLocalHand();
     publish("shuffle");
@@ -81,7 +116,7 @@ export function createHostSession({ me, send, onChange }) {
       if (token !== handToken) return;
       box = null;
       room = cancelRound(room);
-      notice = "Không xào được bài. Bấm Sẵn sàng để thử lại.";
+      notice = "Không xào được bài. Bấm Chia bài để thử lại.";
       publish("cancel");
       starting = false;
       return;
@@ -114,10 +149,6 @@ export function createHostSession({ me, send, onChange }) {
     publish("cancel");
   }
 
-  function maybeContinue() {
-    if (allReady(room) || allReplay(room)) beginHand();
-  }
-
   async function reveal(id) {
     if (room.phase !== "play" || !box) return;
     const seat = room.seats.find((item) => item.id === id);
@@ -142,7 +173,6 @@ export function createHostSession({ me, send, onChange }) {
       scores[player.id] = scoreHand(room.revealed[player.id]);
     }
     room = finishHand(room, judgeTable(scores), scores);
-    resetLocalHand();
     publish("result");
   }
 
@@ -151,12 +181,18 @@ export function createHostSession({ me, send, onChange }) {
     acceptConnection() {},
     onData(conn, raw) {
       const message = typeof raw === "string" ? JSON.parse(raw) : raw;
-      if (!message || typeof message !== "object") return;
+      if (!message || typeof message !== "object" || conn.kicked) return;
       if (message.type === "join") {
         const name = cleanName(message.name);
         const id = typeof message.id === "string" ? message.id : "";
+        const device = cleanDevice(message.device);
         if (!name || !id || id === me.id) {
           send(conn, { type: "error", reason: "name" });
+          conn.close();
+          return;
+        }
+        if (!device || banned.has(device)) {
+          send(conn, { type: "error", reason: "banned" });
           conn.close();
           return;
         }
@@ -166,6 +202,7 @@ export function createHostSession({ me, send, onChange }) {
           return;
         }
         conns.set(id, conn);
+        devices.set(id, device);
         conn.playerId = id;
         room = addSeat(room, { id, name });
         publish("seats");
@@ -178,13 +215,11 @@ export function createHostSession({ me, send, onChange }) {
         if (next === room) return;
         room = next;
         publish("ready");
-        maybeContinue();
       } else if (message.type === "replay") {
         const next = markReplay(room, id);
         if (next === room) return;
         room = next;
         publish("replay");
-        maybeContinue();
       } else if (message.type === "look") {
         if (room.phase !== "play" || !box) return;
         box.cardsFor(id).then((cards) => {
@@ -199,21 +234,21 @@ export function createHostSession({ me, send, onChange }) {
       const id = conn.playerId;
       if (!id || conns.get(id) !== conn) return;
       conns.delete(id);
+      devices.delete(id);
       const seat = room.seats.find((item) => item.id === id);
       const active = seat?.inHand && ["shuffling", "dealing", "play"].includes(room.phase);
       room = removeSeat(room, id);
       if (active) cancelHand();
-      else {
-        publish("seats");
-        maybeContinue();
-      }
+      else publish("seats");
     },
     ready() {
       const next = markReady(room, me.id);
       if (next === room) return;
       room = next;
       publish("ready");
-      maybeContinue();
+    },
+    deal() {
+      if (allReady(room, me.id) || allReplay(room, me.id)) beginHand();
     },
     async look() {
       if (room.phase !== "play" || looked || lookPending || !box) return;
@@ -239,13 +274,31 @@ export function createHostSession({ me, send, onChange }) {
       if (next === room) return;
       room = next;
       publish("replay");
-      maybeContinue();
     },
     move(id, direction) {
       const next = moveSeat(room, id, direction);
       if (next === room) return;
       room = next;
       publish("seats");
+    },
+    kick(id, ban = true) {
+      if (id === me.id) return;
+      if (room.phase !== "lobby" && room.phase !== "result") return;
+      if (!room.seats.some((seat) => seat.id === id)) return;
+      const device = devices.get(id);
+      const conn = conns.get(id);
+      const reason = ban && device ? "banned" : "removed";
+      if (ban && device) banned.add(device);
+      if (conn) {
+        conn.kicked = true;
+        send(conn, { type: "kick", reason });
+      }
+      room = removeSeat(room, id);
+      publish("seats");
+      if (!conn) return;
+      conns.delete(id);
+      devices.delete(id);
+      closeAfterSend(conn);
     },
     destroy() {
       handToken += 1;

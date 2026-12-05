@@ -1,6 +1,6 @@
 .table-screen {
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
@@ -34,11 +34,21 @@
   align-items: center;
 }
 
-.code-line strong {
+.code-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-left: auto;
+}
+
+.code-line button.is-on {
+  box-shadow: inset 0 0 0 2px #1c1915;
+}
+
+.code-line .room-code {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.35rem;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .code-line button,
@@ -77,21 +87,54 @@
   font-size: 0.92rem;
 }
 
+.count-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .felt {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   padding: 0.8rem 0.9rem 1rem;
 }
 
-.deck-wrap {
+.board {
   display: grid;
-  justify-content: center;
-  margin-bottom: 0.9rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "p1 p2 p3"
+    "p8 deck p4"
+    "p7 p6 p5";
+  align-items: start;
+  gap: 0.35rem;
+}
+
+.place-1 { grid-area: p1; }
+.place-2 { grid-area: p2; }
+.place-3 { grid-area: p3; }
+.place-4 { grid-area: p4; }
+.place-5 { grid-area: p5; }
+.place-6 { grid-area: p6; }
+.place-7 { grid-area: p7; }
+.place-8 { grid-area: p8; }
+
+.deck-cell {
+  grid-area: deck;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 6.15rem;
+  overflow: hidden;
 }
 
 .deck {
   position: relative;
-  width: 4.4rem;
-  height: 6.2rem;
+  height: 70%;
+  aspect-ratio: 5 / 7;
+  width: auto;
 }
 
 .deck .card {
@@ -103,7 +146,7 @@
 .deck .card:nth-child(2) { transform: translate(0, 0); }
 .deck .card:nth-child(3) { transform: translate(8px, 4px) rotate(8deg); }
 
-.deck.is-shuffling .card {
+.deck-cell.is-shuffling .card {
   animation: shuffle 0.7s ease-in-out infinite alternate;
 }
 
@@ -113,34 +156,125 @@
 }
 
 .seat {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.65rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.08rem;
+  width: 100%;
+  height: 6.15rem;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.16rem 0.22rem;
+  border: 1px solid #000;
+  border-radius: 0.7rem;
   background: rgba(12, 28, 22, 0.45);
+  cursor: pointer;
 }
 
-.seat.is-me {
-  border-color: #e6c98a;
+.seat.is-empty {
+  border-style: dashed;
+  background: transparent;
+  cursor: default;
+}
+
+.seat.is-ready,
+.seat.is-win,
+.seat.is-loss,
+.seat.is-draw {
+  border-width: 3px;
+}
+
+.seat.is-ready {
+  border-color: #fff;
+}
+
+.seat.is-win {
+  border-color: #39ff6a;
+}
+
+.seat.is-loss {
+  border-color: #ff2d2d;
+}
+
+.seat.is-draw {
+  border-color: #ffe14a;
 }
 
 .seat-head {
   display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.seat-head strong {
+  width: 100%;
+  min-width: 0;
+  font-weight: 500;
+  font-size: 0.82rem;
+  line-height: 1.15;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.seat.is-me .seat-head strong {
+  font-weight: 800;
+}
+
+.seat-head span {
+  width: 100%;
+  text-align: center;
 }
 
 .seat-head span,
 .seat .meta {
+  flex: 0 0 auto;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.seat .meta {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  gap: 0.25rem;
+}
+
+.seat .meta .outcome {
+  margin-left: auto;
 }
 
 .seat-actions {
   display: flex;
-  gap: 0.35rem;
+  gap: 0.2rem;
+}
+
+.seat-actions button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 1.35rem;
+  padding: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.seat-actions .seat-kick {
+  flex: 0 0 1.7rem;
+  background: #a32020;
+  color: #fff;
+}
+
+.my-hand {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.85rem;
 }
 
 .action-bar {
@@ -151,11 +285,34 @@
   background: linear-gradient(transparent, #14241c 1.2rem);
 }
 
-.my-hand {
+.history {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.history-head,
+.history-row,
+.history-player {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.45rem;
-  min-height: 6.4rem;
+}
+
+.history-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.history-row,
+.history-player {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgba(12, 28, 22, 0.45);
+  color: var(--ink);
+  text-align: left;
 }
 
 .action-bar button.primary {
@@ -163,11 +320,78 @@
   font-size: 1.05rem;
 }
 
-.toast {
-  min-height: 1.2rem;
-  color: var(--muted);
-  font-size: 0.85rem;
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(8, 16, 12, 0.55);
+}
+
+.sheet {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  width: min(100%, 18rem);
+  padding: 1rem 1rem 1.1rem;
+  border-radius: 1rem;
+  background: #1c3328;
+  color: var(--ink);
   text-align: center;
+}
+
+.sheet p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.sheet strong {
+  font-size: 1.2rem;
+}
+
+.sheet.is-history {
+  width: min(100%, 22rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  justify-items: stretch;
+  text-align: left;
+}
+
+.sheet.is-history .history-player .mini-cards {
+  width: 5.6rem;
+  flex: 0 0 auto;
+}
+
+.sheet.is-history .card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+
+.sheet.is-history .history-player strong {
+  font-size: 0.95rem;
+}
+
+.kick-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+
+.sheet .kick-choice input {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.sheet .kick-go {
+  background: #a32020;
+  color: #fff;
 }
 
 @keyframes shuffle {
@@ -176,5 +400,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deck.is-shuffling .card { animation: none; }
+  .deck-cell.is-shuffling .card { animation: none; }
 }

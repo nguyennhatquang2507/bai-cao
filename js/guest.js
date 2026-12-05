@@ -31,8 +31,9 @@ export function createGuestSession({ myId, send, onChange }) {
     onMessage(raw) {
       const message = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (!message || typeof message !== "object") return;
-      if (message.type === "error") {
-        onChange({ fatal: message.reason === "full" ? "full" : "name" });
+      if (message.type === "kick" || message.type === "error") {
+        const reason = ["full", "banned", "removed", "name"].includes(message.reason) ? message.reason : "name";
+        onChange({ fatal: reason });
         return;
       }
       if (typeof message.seq === "number") {
@@ -48,6 +49,10 @@ export function createGuestSession({ myId, send, onChange }) {
           clearTimeout(lookTimer);
         }
         room = next;
+        if (room && !room.seats.some((seat) => seat.id === myId)) {
+          onChange({ fatal: "removed" });
+          return;
+        }
       }
       if (message.type === "your-cards" && Array.isArray(message.cards)) {
         myCards = message.cards.map((card) => ({ ...card }));
