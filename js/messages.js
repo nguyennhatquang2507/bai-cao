@@ -1,0 +1,17 @@
+export function isFresh(lastSeq, message) {
+  return typeof message?.seq === "number" && message.seq > lastSeq;
+}
+
+export function describeNetError(error) {
+  const type = error?.type || error?.message || "";
+  if (type === "peer-unavailable") return "Không thấy phòng này. Kiểm tra lại mã.";
+  if (type === "unavailable-id") return "Mã phòng vừa bị trùng. Thử tạo lại.";
+  if (type === "network" || type === "server-error" || type === "socket-error") {
+    return "Không nối được máy bắt tay. Kiểm tra mạng rồi thử lại.";
+  }
+  if (type === "timeout") return "Hết thời gian chờ kết nối. Thử lại.";
+  if (type === "full") return "Phòng đã đủ 8 người.";
+  if (type === "name") return "Tên cần từ 1 đến 16 ký tự.";
+  if (type === "browser") return "Trình duyệt này không nối được WebRTC.";
+  return "Không vào được phòng. Thử lại.";
+}

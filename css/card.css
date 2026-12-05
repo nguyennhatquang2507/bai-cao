@@ -1,0 +1,78 @@
+.card {
+  width: 2.35rem;
+  height: 3.35rem;
+  border-radius: 0.35rem;
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.card.is-large {
+  width: 4.3rem;
+  height: 6.15rem;
+  border-radius: 0.5rem;
+}
+
+.card.is-down {
+  background:
+    repeating-linear-gradient(45deg, #245843 0 5px, #1a4333 5px 10px);
+  box-shadow:
+    inset 0 0 0 2px #1a4333,
+    inset 0 0 0 4px #e6d3a4;
+}
+
+.card.is-up {
+  display: grid;
+  background: #fbf7ef;
+  color: #1c1915;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.card[data-suit="hearts"],
+.card[data-suit="diamonds"] {
+  color: #9d2c2c;
+}
+
+.card .corner,
+.card .pip {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.card .corner {
+  align-self: start;
+  justify-self: start;
+  padding: 0.18rem 0 0 0.22rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.72rem;
+}
+
+.card.is-large .corner {
+  padding: 0.35rem 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.card .pip {
+  align-self: center;
+  justify-self: center;
+  font-size: 1rem;
+}
+
+.card.is-large .pip { font-size: 1.8rem; }
+
+.card.is-fresh { animation: arrive 0.35s ease-out; }
+
+.mini-cards {
+  display: flex;
+  gap: 0.25rem;
+  min-height: 3.35rem;
+}
+
+@keyframes arrive {
+  from { transform: translateY(-10px); opacity: 0.2; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.is-fresh { animation: none; }
+}

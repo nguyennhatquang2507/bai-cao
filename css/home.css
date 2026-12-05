@@ -1,0 +1,62 @@
+.home {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem 1.1rem calc(1.5rem + var(--safe-bottom));
+}
+
+.home h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2.6rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.home .lede {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: rgba(8, 18, 14, 0.35);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+input {
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  background: #0f1c16;
+  color: var(--ink);
+}
+
+.home-error {
+  margin: 0;
+  color: var(--danger);
+  line-height: 1.4;
+}
+
+.home .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
