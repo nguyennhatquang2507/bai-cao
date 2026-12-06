@@ -70,7 +70,7 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
     action = room.replay[myId] ? "replay-done" : "replay";
   }
   const showDeal = isHost && (room.phase === "lobby" || room.phase === "result");
-  const canDeal = showDeal && (allReady(room, myId) || allReplay(room, myId));
+  const canDeal = showDeal && (allReady(room) || allReplay(room));
 
   const seats = room.seats.map((seat) => {
     const looked = seat.id === myId ? Boolean(myCards?.length) : false;

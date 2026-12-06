@@ -17,12 +17,12 @@ Một phòng có từ 2 đến 8 người. Trùng tên vẫn vào được.
 ## Một hiệp
 
 1. Mọi người bấm **Sẵn sàng**, kể cả chủ phòng. Ô của ai bấm thì hiện chữ **Sẵn sàng**.
-2. Khi những người khác đã sẵn sàng, nút **Chia bài** của chủ phòng bấm được. Bấm là xào và chia.
+2. Khi mọi người đã sẵn sàng, kể cả chủ phòng, nút **Chia bài** của chủ phòng bấm được. Bấm là xào và chia.
 3. Mỗi người 3 lá, chia chậm, tất cả úp.
 4. **Xem bài** chỉ mở mặt lá trên máy của bạn. Bàn chung vẫn úp.
 5. **Lật bài** thì 3 lá ngửa cho cả phòng.
 6. Người cuối lật xong, bàn tính nút. Ai cao nhất thì thắng. Cùng nút cao nhất thì hòa.
-7. Bấm **Sẵn sàng** để giấu bài hiệp vừa rồi và chơi tiếp. Chủ phòng bấm **Chia bài** khi mọi người khác đã sẵn sàng.
+7. Bấm **Sẵn sàng** để giấu bài hiệp vừa rồi và chơi tiếp. Chủ phòng bấm **Chia bài** khi mọi người đã sẵn sàng, kể cả chủ phòng.
 
 Ai rớt mạng giữa hiệp thì hiệp đó hủy, không tính.
 

@@ -117,17 +117,16 @@ export function markFlipped(room, id, cards) {
   };
 }
 
-function othersReady(room, hostId, flag) {
-  const others = room.seats.filter((seat) => seat.id !== hostId);
-  return others.length >= 1 && others.every((seat) => flag[seat.id]);
+function everyoneFlagged(room, flag) {
+  return room.seats.length >= 2 && room.seats.every((seat) => flag[seat.id]);
 }
 
-export function allReady(room, hostId) {
-  return room.phase === "lobby" && othersReady(room, hostId, room.ready);
+export function allReady(room) {
+  return room.phase === "lobby" && everyoneFlagged(room, room.ready);
 }
 
-export function allReplay(room, hostId) {
-  return room.phase === "result" && othersReady(room, hostId, room.replay);
+export function allReplay(room) {
+  return room.phase === "result" && everyoneFlagged(room, room.replay);
 }
 
 export function allFlipped(room) {

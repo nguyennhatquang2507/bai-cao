@@ -250,7 +250,7 @@ export function createHostSession({ me, send, onChange }) {
       publish("ready");
     },
     deal() {
-      if (allReady(room, me.id) || allReplay(room, me.id)) beginHand();
+      if (allReady(room) || allReplay(room)) beginHand();
     },
     async look() {
       if (room.phase !== "play" || lookPending || !box) return;

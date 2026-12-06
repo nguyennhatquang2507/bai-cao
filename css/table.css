@@ -51,8 +51,8 @@
 
 .code-line button:not(.room-code),
 .action-bar button {
-  min-height: 2.4rem;
-  padding: 0.35rem 0.8rem;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.7rem;
 }
 
 .status {
@@ -282,16 +282,16 @@
 
 .seat-actions button.square,
 .seat-kick.square {
-  width: 1.7rem;
-  height: 1.7rem;
-  font-size: 1.05rem;
+  width: 1.55rem;
+  height: 1.55rem;
+  font-size: 0.95rem;
   line-height: 1;
 }
 
 .seat-actions .seat-move svg {
   display: block;
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .my-hand {
@@ -353,7 +353,7 @@ button.history-player:active {
 
 .action-bar button.primary {
   width: 100%;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
 }
 
 .overlay {
