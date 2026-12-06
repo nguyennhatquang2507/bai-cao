@@ -45,7 +45,20 @@
 
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
-  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+
+  /* UI Noto Sans; lá bài Playfair (J có chân + móc). */
+  --font-ui: "Noto Sans", ui-sans-serif, sans-serif;
+  --font-card: "Playfair Display", "Noto Serif", "Times New Roman", serif;
+  font-family: var(--font-ui);
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-ui);
 }
 
 body {
@@ -105,6 +118,7 @@ body {
 .shell-suits {
   display: inline-flex;
   gap: 0.18rem;
+  font-family: var(--font-ui);
   font-size: 1.05rem;
   line-height: 1;
 }
