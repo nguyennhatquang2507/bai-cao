@@ -17,16 +17,31 @@
   background: var(--panel-soft);
 }
 
-.home-actions {
+.home-has-room {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.home-has-room input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--tone-yellow);
+  cursor: pointer;
+}
+
+.home-actions {
+  display: grid;
 }
 
 .home-actions button {
-  flex: 1 1 0;
-  min-width: 0;
-  padding-left: 0.6rem;
-  padding-right: 0.6rem;
+  width: 100%;
 }
 
 .sheet .home-error {

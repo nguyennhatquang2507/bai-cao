@@ -18,7 +18,7 @@ Ví dụ phải sửa `DOMAIN.md`:
 - Chủ phòng có thêm nút **Sẵn sàng** lúc vào phòng
 - **Xem bài** mở từng lá trên máy mình, khác **Lật bài** show cả phòng
 - Thêm hoặc đổi luật **ba cào** (3 lá J/Q/K bất kỳ)
-- Trang chủ bỏ popup tên / đổi **Đã có phòng** thành ô mã + **Vào phòng**
+- Trang chủ bỏ popup tên / đổi **Đã có phòng** thành checkbox + ô mã + **Vào phòng**
 - Hòa cũng cộng điểm **Thắng**; ô bàn không còn ghi **Thắng: N** (chỉ popup chi tiết)
 - Đổi độ dài tên, field hồ sơ `game-user` (`id` / `name`, …)
 

@@ -58,6 +58,7 @@ export async function createDeckBox(playerIds) {
   const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   await writeCipher(key, hands);
   return {
+    deck: deck.map((card) => ({ rank: card.rank, suit: card.suit })),
     async cardsFor(id) {
       const pack = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
       const iv = base64ToBytes(pack.iv);

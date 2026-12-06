@@ -10,15 +10,15 @@ Bản chơi chạy trên trình duyệt. HTML, CSS, JavaScript thuần, không f
 
 ### Vỏ
 
-Vỏ dùng chung nằm trong repo này: `css/shell.css`, `js/shell.js`, `js/user.js`, và khối `.shell` trong `index.html` / `404.html` (header + `#app` body + footer). Game sau copy các phần đó sang repo riêng; mỗi game khóa một bản, sửa vỏ game mới không đổi game cũ.
+Vỏ dùng chung nằm trong repo này: `css/shell.css`, `css/home.css`, thư mục `js/shared/` (`index.js` export một chỗ: shell, user, entry, net, route, messages), và khối `.shell` trong `index.html` / `404.html` (header + `#app` body + footer). Game sau copy các phần đó sang repo riêng; mỗi game khóa một bản, sửa vỏ game mới không đổi game cũ. File game chỉ `import … from "./shared/index.js"`, không import file con trong `shared/` trực tiếp. `js/core.js` là cấu hình riêng từng game (tên, `peerPrefix`, …), không nhét vào shared.
 
 **Clone / tạo game mới:**
 - **Header và footer dùng chung** — copy nguyên cấu trúc `.shell-header` / `.shell-footer` (nav nhà/back, brand, footer ©). Game mới **chỉ khác phần body** trong `#app` (trang chủ, bàn chơi, luật game). Đổi chữ tiêu đề header thành tên game; footer giữ nguyên. Game bài mới có thể giữ bốn chất ♠ ♥ ♦ ♣ hai bên tiêu đề; game không phải bài thì bỏ chất.
-- Luôn copy kèm `js/user.js` (không bỏ, không viết lại từ đầu). Module hồ sơ người chơi dùng chung: `localStorage` key cố định `game-user` (`id`, `name`, …). Cùng origin thì mọi game đọc một hồ sơ. Giữ nguyên key và API (`userId`, `userName`, `setUserName`, `readUser`, `updateUser`, …).
+- Luôn copy nguyên thư mục `js/shared/` (không bỏ, không viết lại từ đầu). Trong đó: `user.js` hồ sơ `game-user`; `entry.js` form vào phòng + `game-has-room`; `net.js` PeerJS/mã phòng; `route.js` URL `/` và `/{mã}`; `shell.js` nút/header; `messages.js` lỗi mạng. Tạo `js/core.js` riêng game với `peerPrefix` / `title` khác; không sửa prefix trong shared. Cùng origin thì mọi game đọc chung hồ sơ và trạng thái checkbox.
 
 Mọi màn có header và footer. Header ghi **BÀI CÀO** cùng font UI chung, chữ vàng gold neon. Hai bên tiêu đề có bốn chất bài neon: trái ♠ ♥, phải ♦ ♣. Bên trái header có một nút **square white**: ở trang chủ là hình ngôi nhà, bấm chưa chuyển trang. Ở địa chỉ phòng `/{mã}` nút đổi thành mũi tên back; bấm thì hiện popup **Thoát phòng?** với **Ở lại** và **Thoát**. Bấm **Thoát** thì rời phòng về trang chủ. Footer ghi **© 2026 Made with ❤️ by nguyennhatquang2507.**
 
-Cả trang một font, kể cả lá bài, mã phòng và chữ **BÀI CÀO** trên header. Nút dùng `styleButton` trong `js/shell.js`. Màu class tiếng Anh: **white**, **green**, **red**, **yellow**. Hình: **square** hoặc **wide**. Nút mặc định nền đen, viền neon theo màu. Nút mã phòng là **wide yellow**, chiều ngang cố định, ghi **Mã phòng:** rồi đúng mã. Bấm vào thì nút mờ, hiện **Đã copy**, không bấm được, sau 2 giây trở lại đúng mã. Không có nút **Copy link**.
+Cả trang một font, kể cả lá bài, mã phòng và chữ **BÀI CÀO** trên header. Nút dùng `styleButton` từ `js/shared/`. Màu class tiếng Anh: **white**, **green**, **red**, **yellow**. Hình: **square** hoặc **wide**. Nút mặc định nền đen, viền neon theo màu. Nút mã phòng là **wide yellow**, chiều ngang cố định, ghi **Mã phòng:** rồi đúng mã. Bấm vào thì nút mờ, hiện **Đã copy**, không bấm được, sau 2 giây trở lại đúng mã. Không có nút **Copy link**.
 
 Popup có ô nhập nằm cao hơn giữa màn hình. Khi bàn phím điện thoại mở, popup neo theo `visualViewport` để không bị che.
 
@@ -31,11 +31,11 @@ Popup có ô nhập nằm cao hơn giữa màn hình. Khi bàn phím điện tho
 
 ### Vào phòng
 
-- Trang chủ không có dòng giới thiệu phía trên form. Form: ô tên, rồi hai nút ngang nhau **Tạo phòng** và **Đã có phòng**. Chưa nhập tên thì **Tạo phòng** không bấm được. **Tạo phòng** vào bàn ngay. Bấm **Đã có phòng** thì không mở popup: dưới ô tên hiện thêm ô **Mã phòng**, và nút đó đổi thành **Vào phòng**. **Vào phòng** chưa bấm được cho đến khi tên hợp lệ và mã đúng 5 ký tự hợp lệ. Trang chủ không bắt popup nhập tên.
-- Dưới form là **Cách chơi** rồi **Luật**. Cách chơi: tạo phòng rồi gửi link hoặc bấm mã phòng để copy gửi bạn bè; bạn bè mở link hoặc **Đã có phòng** → nhập mã → **Vào phòng**; mọi người **Sẵn sàng**, chủ phòng **Chia bài**; 3 lá úp, **Xem bài** chỉ máy mình; **Lật bài** cả phòng thấy; cao nhất thắng, hòa thì mỗi người hòa +1. Luật: nút = tổng 3 lá chia 10 lấy dư (9 cao, 0 là **Bù**); A=1, 2–9 đúng số, 10/J/Q/K=0; **Ba cào** (3 lá J/Q/K bất kỳ) thắng ngay; 2–8 người; chủ phòng giữ tab mở.
-- Hồ sơ user chung: file bắt buộc `js/user.js`, `localStorage` key `game-user` (object JSON; `id` máy bền và `name`). Validate trong `user.js`. `id` dùng khi cấm vào lại (tin `join.device`). Cùng origin GitHub Pages thì các game đọc chung hồ sơ này. Lần sau ô tên đã có sẵn, không phải gõ lại. Xóa hết tên thì lần sau hỏi lại. Clone game khác phải mang theo đúng file và đúng key này.
+- Trang chủ không có dòng giới thiệu phía trên form. Form vào phòng nằm trong `js/shared/entry.js`: ô tên, checkbox **Đã có phòng** ngay dưới ô tên, rồi một nút full chiều ngang **Tạo phòng**. Chưa nhập tên thì nút không bấm được. **Tạo phòng** vào bàn ngay. Tick **Đã có phòng** thì không mở popup: hiện thêm ô **Mã phòng**, và nút đổi thành **Vào phòng**. **Vào phòng** chưa bấm được cho đến khi tên hợp lệ và mã đúng 5 ký tự hợp lệ. Bỏ tick thì ẩn ô mã và nút trở lại **Tạo phòng**. Trạng thái checkbox nhớ trong `sessionStorage` key `game-has-room` (đóng tab thì mất; cùng origin mọi game dùng chung). Trang chủ không bắt popup nhập tên.
+- Dưới form là **Cách chơi** rồi **Luật**. Cách chơi: tạo phòng rồi gửi link hoặc bấm mã phòng để copy gửi bạn bè; bạn bè mở link hoặc tick **Đã có phòng** → nhập mã → **Vào phòng**; mọi người **Sẵn sàng**, chủ phòng **Chia bài**; 3 lá úp, **Xem bài** chỉ máy mình; **Lật bài** cả phòng thấy; cao nhất thắng, hòa thì mỗi người hòa +1. Luật: nút = tổng 3 lá chia 10 lấy dư (9 cao, 0 là **Bù**); A=1, 2–9 đúng số, 10/J/Q/K=0; **Ba cào** (3 lá J/Q/K bất kỳ) thắng ngay; 2–8 người; chủ phòng giữ tab mở.
+- Hồ sơ user chung: `js/shared/user.js`, `localStorage` key `game-user` (object JSON; `id` máy bền và `name`). Validate trong user module. `id` dùng khi cấm vào lại (tin `join.device`). Cùng origin GitHub Pages thì các game đọc chung hồ sơ này. Lần sau ô tên đã có sẵn, không phải gõ lại. Xóa hết tên thì lần sau hỏi lại. Clone game khác phải mang theo đúng `js/shared/` và đúng key này.
 - Mở sẵn `/{mã}` mà chưa có tên thì một popup bắt nhập tên, nút **Vào phòng**, không bấm ra ngoài để tắt.
-- Địa chỉ phòng là `/{mã}`, ví dụ `/abcde`. Không dùng `?phong=`. Tạo phòng hoặc vào phòng từ trang chủ thì trình duyệt chuyển sang địa chỉ đó. Bấm Back thì về trang chủ và rời phòng.
+- Địa chỉ phòng là `/{mã}`, ví dụ `/abcde` (`js/shared/route.js`: `/` trang chủ, `/{mã}` vào bàn). Không dùng `?phong=`. Tạo phòng hoặc vào phòng từ trang chủ thì trình duyệt chuyển sang địa chỉ đó. Bấm Back thì về trang chủ và rời phòng.
 - Mở sẵn `/{mã}` khi đã có tên và phòng còn mở thì vào bàn ngay. Phòng không còn thì về trang chủ. Chưa có tên thì popup xin tên, rồi vào phòng.
 - Tên từ 1 đến 30 ký tự; ô nhập không cho gõ quá 30. Trùng tên vẫn vào được. Mỗi máy có id nội bộ, không hiện trên bàn.
 - Trước hiệp đầu, mọi người kể cả chủ phòng bấm **Sẵn sàng**. Nút đó đổi thành **Đã sẵn sàng**, và viền ô người đó sáng trắng neon. Chủ phòng còn có nút **Chia bài**, hiện sẵn và chưa bấm được. Khi mọi người đã sẵn sàng, kể cả chủ phòng, nút **Chia bài** mới bấm được. Bấm nút đó thì mới xào và chia. Người vào giữa hiệp thì chờ hiệp sau.
@@ -47,14 +47,14 @@ Popup có ô nhập nằm cao hơn giữa màn hình. Khi bàn phím điện tho
 2. Chia chậm theo số người trong hiệp: 2 người → 0,7 giây một lá; mỗi người thêm thì nhanh hơn 0,1 giây; tối thiểu 0,3 giây một lá. Theo vòng, mỗi người một lá, đủ 3 lá. Lúc xào, chia, xem bài và lật bài, viền ô là đen mỏng như lúc chưa sẵn sàng. Lúc xào và chia không có nút bấm. Mọi lá úp.
 3. Chia xong có **Xem bài**. Chỉ hàng bài lớn của máy mình: bấm từng lá úp để xem mặt lá đó (có hiệu ứng lật), hoặc bấm **Xem bài** để mở cả 3. Ô trên bàn chung vẫn úp; người khác không thấy mặt. Đã mở đủ 3 lá thì nút **Xem bài** tắt và đổi thành **Lật bài**.
 4. **Lật bài** thì 3 lá ngửa trong ô trên bàn chung, cả phòng đều thấy.
-5. Người cuối lật xong thì xử kết quả: ưu tiên ba cào, không thì so nút. Ô người thắng và người hòa cùng viền xanh neon. Người thua giữ viền đen mỏng như lúc bình thường. Trong ô ghi **Ba cào** hoặc số nút / **Bù**. Không ghi chữ Thắng, Thua hay Hòa. Mọi người, kể cả chủ phòng, thấy lại nút **Sẵn sàng**. Chủ phòng còn thấy nút **Chia bài**, chưa bấm được. Lá ngửa vẫn nằm trong ô.
+5. Người cuối lật xong thì xử kết quả: ưu tiên ba cào, không thì so nút. Ô người thắng và người hòa cùng viền xanh neon. Người thua giữ viền đen mỏng như lúc bình thường. Trong ô ghi **Ba cào** hoặc số nút / **Bù**. Không ghi chữ Thắng, Thua hay Hòa. Mọi người, kể cả chủ phòng, thấy lại nút **Sẵn sàng**, nhưng nút đó chưa bấm được khoảng 2 giây (tránh bấm nhầm xóa bài vừa lật). Chủ phòng còn thấy nút **Chia bài**, chưa bấm được. Lá ngửa vẫn nằm trong ô.
 6. Ai bấm **Sẵn sàng** thì nút đổi thành **Đã sẵn sàng**, viền ô sáng trắng neon, lá và chữ **Ba cào** / số nút trong ô biến mất. Chủ phòng bấm nút này để xóa bài cũ của mình. Nút **Chia bài** chỉ bấm được khi mọi người đã sẵn sàng, kể cả chủ phòng. Bấm nút đó thì mới xào hiệp mới.
 
 ### Bài và mạng
 
 - Chủ phòng giữ bộ bài. Xào bằng Fisher–Yates và `crypto.getRandomValues`. Bộ đã xào khóa AES-GCM trong `sessionStorage`. Khóa chỉ nằm trong bộ nhớ tab. Tên không dùng làm khóa.
 - Máy khách chỉ nhận 3 lá của mình sau khi bấm **Xem bài** hoặc bấm một lá lớn để xem. Lúc lật chỉ gửi “tôi lật”. Mặt lá do chủ phòng công bố.
-- WebRTC hình sao qua PeerJS (`0.peerjs.com`). Peer id của chủ phòng là `bai-cao-{mã}` (ví dụ mã URL `abcde` → peer id `bai-cao-abcde`) để không trùng phòng với game khác cùng broker. Người chơi chỉ thấy và nhập mã 5 ký tự; địa chỉ phòng vẫn `/{mã}`. STUN: năm máy Google và `stun.cloudflare.com`. Không gọi tiếng, không gọi video.
+- WebRTC hình sao qua PeerJS (`0.peerjs.com`). Thư viện `js/shared/net.js` (mã phòng 5 ký tự, `createRoomNet`); prefix peer id nằm trong `js/core.js` của từng game. Bài cào dùng `peerPrefix: "bai-cao-"` → peer id `bai-cao-{mã}` (ví dụ mã URL `abcde` → `bai-cao-abcde`) để không trùng phòng với game khác cùng broker. Người chơi chỉ thấy và nhập mã 5 ký tự; địa chỉ phòng vẫn `/{mã}`. STUN: năm máy Google và `stun.cloudflare.com`. Không gọi tiếng, không gọi video.
 - Tối đa 8 người. Điện thoại làm chủ phòng được. Màn hình chủ phòng nên để mở, nên dùng Wi-Fi. Không có TURN nên một số mạng điện thoại không vào được. Tắt tab chủ phòng là phòng mất.
 
 ### File
@@ -75,15 +75,20 @@ bai-cao/
 │   ├── table.css
 │   └── card.css
 └── js/
+    ├── shared/
+    │   ├── index.js
+    │   ├── shell.js
+    │   ├── user.js
+    │   ├── entry.js
+    │   ├── net.js
+    │   ├── route.js
+    │   └── messages.js
     ├── main.js
-    ├── shell.js
-    ├── user.js
+    ├── core.js
     ├── cards.js
     ├── round.js
     ├── visible.js
     ├── deck-box.js
-    ├── messages.js
-    ├── net.js
     ├── host.js
     ├── guest.js
     ├── view-home.js
@@ -120,7 +125,7 @@ Chủ phòng có nút **Đổi chỗ**, chỉ khi bàn đang chờ: trước lú
 
 Khi mọi người đã lật, không hiện popup người chiến thắng. Ô thắng và ô hòa flash neon xanh hai cái (chậm) rồi giữ sáng; ô thua giữ viền đen mỏng, cho đến khi người đó bấm **Sẵn sàng**. Trong ô vẫn ghi **Ba cào** hoặc số nút / **Bù**. Ô bình thường viền đen mỏng. Sẵn sàng thì viền trắng neon. Đang xào, chia, xem bài và lật bài thì viền đen mỏng lại.
 
-Danh sách lịch sử để trận gần nhất ở trên. Mỗi dòng có số hiệp thật phía trước. Đã chơi 5 hiệp thì dòng trên cùng là 5, rồi 4, 3. Một người thắng thì dòng ghi số, tên và 3 lá. Hòa thì dòng ghi số và chữ Hòa. Bấm một dòng thì popup hiện tiêu đề hiệp (tên người thắng hoặc **Hòa**), rồi từng người với **Ba cào** hoặc số nút và đủ 3 lá, không ghi chữ Thắng / Thua / Hòa cạnh từng người. Danh sách vẫn nằm phía sau. Bấm ra ngoài thì đóng popup. Hiệp hủy vì mất mạng không ghi. Đóng phòng thì mất lịch sử.
+Danh sách lịch sử để trận gần nhất ở trên. Chưa có hiệp nào thì vẫn hiện một dòng giống hàng lịch sử nhưng không bấm được, chữ **Chưa có lịch sử trận đấu**. Mỗi dòng có số hiệp thật phía trước. Đã chơi 5 hiệp thì dòng trên cùng là 5, rồi 4, 3. Một người thắng thì dòng ghi số, tên và 3 lá. Hòa thì dòng ghi số và tên những người hòa, cách nhau bằng dấu phẩy (theo chỗ ngồi), không ghi chữ Hòa. Bấm một dòng thì popup hiện tiêu đề hiệp (tên người thắng, hoặc các tên hòa cách nhau bằng dấu phẩy), rồi từng người theo thứ tự chỗ ngồi (ô 1 → 8) với **Ba cào** hoặc số nút và đủ 3 lá, không ghi chữ Thắng / Thua / Hòa cạnh từng người. Góc trên-phải popup có nút vuông vàng hình bộ bài; bấm thì xem snapshot thứ tự 52 lá sau khi xào (lá đầu chia trước, theo chỗ 1 → 8, ba vòng), dùng để đối chiếu máy chia. Nút mũi tên trắng quay lại chi tiết hiệp. Danh sách vẫn nằm phía sau. Bấm ra ngoài thì đóng popup. Mỗi hiệp lưu kèm snapshot bộ bài đã xào; hiệp hủy vì mất mạng không ghi. Đóng phòng thì mất lịch sử.
 
 ### Cố ý không làm
 

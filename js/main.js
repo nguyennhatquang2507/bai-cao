@@ -1,16 +1,23 @@
+import { roomNet } from "./core.js";
 import { createGuestSession } from "./guest.js";
 import { createHostSession } from "./host.js";
-import { describeNetError } from "./messages.js";
-import { isRoomCode, makeRoomCode, normalizeRoomCode, openGuest, openHost } from "./net.js";
-import { bindKeyboardSafeOverlays, setupShellNav } from "./shell.js";
 import {
+  bindKeyboardSafeOverlays,
   cleanName,
+  describeNetError,
+  enterRoomUrl,
   invalidNameMessage,
+  isRoomCode,
+  makeRoomCode,
   newPlayerId,
+  normalizeRoomCode,
+  replaceHomeUrl,
+  roomCodeFromPath,
   setUserName,
+  setupShellNav,
   userId,
   userName,
-} from "./user.js";
+} from "./shared/index.js";
 import { showHome } from "./view-home.js";
 import { createTableView } from "./view-table.js";
 
@@ -29,18 +36,7 @@ const shellNav = setupShellNav({
 });
 
 function syncShellNav() {
-  shellNav.setMode(codeFromLocation() ? "room" : "home");
-}
-
-function codeFromLocation() {
-  const parts = window.location.pathname.split("/").filter(Boolean);
-  return normalizeRoomCode(parts.at(-1) || "");
-}
-
-function enterRoomUrl(code) {
-  if (codeFromLocation() === code) return;
-  const path = new URL(code, document.baseURI).pathname;
-  history.pushState({ room: code }, "", path);
+  shellNav.setMode(roomCodeFromPath() ? "room" : "home");
 }
 
 function destroySession() {
@@ -52,17 +48,8 @@ function destroySession() {
   currentLink?.destroy();
 }
 
-function homePath() {
-  const path = new URL(".", document.baseURI).pathname;
-  return path.endsWith("/") ? path : `${path}/`;
-}
-
 function goHome(error = "", draft = {}) {
-  const path = homePath();
-  const here = window.location.pathname.endsWith("/")
-    ? window.location.pathname
-    : `${window.location.pathname}/`;
-  if (here !== path) history.replaceState({ screen: "home" }, "", path);
+  replaceHomeUrl();
   syncShellNav();
   showEntry(error, false, draft);
 }
@@ -70,7 +57,7 @@ function goHome(error = "", draft = {}) {
 function showEntry(error, busy = false, draft = {}) {
   syncShellNav();
   const name = draft.name ?? userName();
-  const roomCode = codeFromLocation();
+  const roomCode = roomCodeFromPath();
   showHome(root, {
     error,
     busy,
@@ -84,7 +71,7 @@ function showEntry(error, busy = false, draft = {}) {
         showEntry(invalidNameMessage());
         return;
       }
-      const code = codeFromLocation();
+      const code = roomCodeFromPath();
       if (code) startGuest(kept, code);
       else showEntry("");
     },
@@ -96,7 +83,7 @@ function showEntry(error, busy = false, draft = {}) {
 
 function boot() {
   syncShellNav();
-  const code = codeFromLocation();
+  const code = roomCodeFromPath();
   const name = userName();
   if (code && name) {
     startGuest(name, code);
@@ -148,7 +135,7 @@ async function startHost(rawName) {
         send: (conn, message) => bridge.send(conn, message),
         onChange: render,
       });
-      hostLink = await openHost(code, {
+      hostLink = await roomNet.openHost(code, {
         onConnection() {},
         onData: (conn, data) => session?.onData(conn, data),
         onClose: (conn) => session?.onClose(conn),
@@ -195,7 +182,7 @@ async function startGuest(rawName, rawCode) {
     onChange: render,
   });
   try {
-    link = await openGuest(code, {
+    link = await roomNet.openGuest(code, {
       onData: (data) => session?.onMessage(data),
       onClose: () => {
         if (!session) return;

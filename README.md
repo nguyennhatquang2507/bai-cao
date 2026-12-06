@@ -7,7 +7,7 @@ Chơi ngay: [nguyennhatquang2507.github.io/bai-cao](https://nguyennhatquang2507.
 ## Vào bàn
 
 1. Gõ tên. Lần sau trình duyệt nhớ giúp, khỏi gõ lại.
-2. **Tạo phòng** nếu bạn là người giữ bàn. **Đã có phòng** rồi nhập mã để **Vào phòng**.
+2. **Tạo phòng** nếu bạn là người giữ bàn. Tick **Đã có phòng** rồi nhập mã để **Vào phòng**.
 3. Người tạo phòng gửi mã, hoặc gửi luôn địa chỉ phòng. Bạn bè mở link là vào.
 
 Mã phòng nằm trên bàn. Bấm vào mã để chép. Chủ phòng nên để màn hình mở và nên dùng Wi-Fi. Tắt tab của chủ phòng là phòng mất.
@@ -56,7 +56,7 @@ Tám chỗ quanh bộ bài, đánh số theo chiều kim đồng hồ. Người 
 
 Ba lá của bạn còn hiện lớn giữa bàn và nút bấm, cho dễ nhìn. Bấm vào một chỗ để xem tên, số hiệp thắng, và những lá người đó đã lật.
 
-**Lịch sử** để hiệp gần nhất ở trên. Bấm một dòng thì hiện từng người, số nút và 3 lá. Bấm ra ngoài để đóng.
+**Lịch sử** để hiệp gần nhất ở trên. Bấm một dòng thì hiện từng người theo chỗ ngồi, số nút và 3 lá. Nút bộ bài góc phải để xem thứ tự bài đã xào. Bấm ra ngoài để đóng.
 
 ## Chơi thử trên máy
 

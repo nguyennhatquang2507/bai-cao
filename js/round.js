@@ -1,3 +1,6 @@
+/** Sau khi cả bàn lật xong, khóa nút Sẵn sàng một lúc để tránh bấm nhầm. */
+export const REPLAY_GUARD_MS = 2000;
+
 function blankStats() {
   return { hands: 0, wins: 0, draws: 0, losses: 0 };
 }
@@ -30,9 +33,21 @@ export function createRoom(player) {
     dealt: {},
     pulseSeatId: null,
     result: null,
+    resultAt: null,
     history: [],
     stats: { [player.id]: blankStats() },
   };
+}
+
+export function canMarkReplay(room) {
+  if (room.phase !== "result") return false;
+  if (typeof room.resultAt !== "number") return true;
+  return Date.now() - room.resultAt >= REPLAY_GUARD_MS;
+}
+
+export function msUntilReplayOpen(room) {
+  if (room.phase !== "result" || typeof room.resultAt !== "number") return 0;
+  return Math.max(0, room.resultAt + REPLAY_GUARD_MS - Date.now());
 }
 
 export function acceptSnapshot(previous, incoming) {
@@ -97,7 +112,7 @@ export function markReady(room, id) {
 }
 
 export function markReplay(room, id) {
-  if (room.phase !== "result" || room.replay[id]) return room;
+  if (!canMarkReplay(room) || room.replay[id]) return room;
   return { ...room, replay: { ...room.replay, [id]: true } };
 }
 
@@ -140,6 +155,7 @@ export function beginRound(room) {
     dealt: {},
     pulseSeatId: null,
     result: null,
+    resultAt: null,
   };
 }
 
@@ -165,10 +181,11 @@ export function cancelRound(room) {
     dealt: {},
     pulseSeatId: null,
     result: null,
+    resultAt: null,
   };
 }
 
-export function finishHand(room, judged, scores) {
+export function finishHand(room, judged, scores, deck = null) {
   const stats = { ...room.stats };
   const players = dealOrder(room)
     .filter((seat) => seat.inHand)
@@ -184,6 +201,7 @@ export function finishHand(room, judged, scores) {
       const cards = room.revealed[seat.id].map((card) => ({ ...card }));
       return {
         name: seat.name,
+        place: seat.place,
         score: scores[seat.id],
         baCao: Boolean(judged.baCao && judged.topIds.includes(seat.id)),
         outcome,
@@ -192,12 +210,16 @@ export function finishHand(room, judged, scores) {
     });
   const solo = judged.topIds.length === 1;
   const winner = solo ? players.find((player) => player.outcome === "win") : null;
+  const deckSnap = Array.isArray(deck)
+    ? deck.map((card) => ({ rank: card.rank, suit: card.suit }))
+    : [];
   return {
     ...room,
     phase: "result",
     dealt: {},
     pulseSeatId: null,
     ready: {},
+    resultAt: Date.now(),
     result: {
       scores,
       best: judged.best,
@@ -214,6 +236,7 @@ export function finishHand(room, judged, scores) {
         winnerName: winner ? winner.name : "",
         winnerCards: winner ? winner.cards : [],
         players,
+        deck: deckSnap,
       },
     ],
     stats,

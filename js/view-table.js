@@ -1,5 +1,5 @@
 import { handLabel } from "./cards.js";
-import { chevronIcon, createRoomCluster, styleButton } from "./shell.js";
+import { chevronIcon, createRoomCluster, styleButton } from "./shared/index.js";
 
 const SUIT = { spades: "♠", hearts: "♥", diamonds: "♦", clubs: "♣" };
 const ACTION = {
@@ -8,6 +8,7 @@ const ACTION = {
   look: "Xem bài",
   flip: "Lật bài",
   replay: "Sẵn sàng",
+  "replay-locked": "Sẵn sàng",
 };
 function playerLabel(player) {
   return handLabel(player.cards, player.score);
@@ -21,8 +22,24 @@ function hostCrown(className = "seat-crown") {
   return crown;
 }
 
+const DECK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="11" height="15" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="7.5" y="2.5" width="11" height="15" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="1" width="11" height="15" rx="1.4" fill="currentColor" stroke="currentColor" stroke-width="1.2" opacity="0.22"/></svg>`;
+
+function historyWinnerNames(entry) {
+  if (!entry.draw) return entry.winnerName || "";
+  const names = (entry.players || [])
+    .filter((player) => player.outcome === "draw")
+    .sort((a, b) => (a.place || 0) - (b.place || 0))
+    .map((player) => player.name)
+    .filter(Boolean);
+  return names.join(", ");
+}
+
 function historyLine(entry, handNumber) {
-  return entry.draw ? `${handNumber} · Hòa` : `${handNumber} · ${entry.winnerName} thắng`;
+  return `${handNumber} · ${historyWinnerNames(entry)}`;
+}
+
+function historyPlayers(entry) {
+  return entry.players.slice().sort((a, b) => (a.place || 0) - (b.place || 0));
 }
 
 const PLACES = [1, 2, 3, 8, 4, 7, 6, 5];
@@ -237,34 +254,87 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     detailId = null;
     kickId = null;
     sheet.classList.add("is-history");
-    sheet.replaceChildren();
-    const title = document.createElement("strong");
-    title.textContent = historyLine(entry, handNumber);
-    const list = document.createElement("div");
-    list.className = "history-list";
-    for (const player of entry.players) {
-      const row = document.createElement("article");
-      row.className = "history-player";
-      const name = document.createElement("strong");
-      name.textContent = `${player.name} · ${playerLabel(player)}`;
-      row.append(name, handRow(player.cards.map((card) => ({ ...card, up: true })), false));
-      list.append(row);
+
+    function paintPlayers() {
+      sheet.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "history-detail-head";
+      const title = document.createElement("strong");
+      title.textContent = historyLine(entry, handNumber);
+      head.append(title);
+      if (entry.deck?.length) {
+        const deckBtn = document.createElement("button");
+        deckBtn.type = "button";
+        styleButton(deckBtn, { tone: "yellow", shape: "square" });
+        deckBtn.classList.add("history-deck-btn");
+        deckBtn.setAttribute("aria-label", "Xem bộ bài đã xào");
+        deckBtn.innerHTML = DECK_ICON;
+        deckBtn.addEventListener("click", paintDeck);
+        head.append(deckBtn);
+      }
+      const list = document.createElement("div");
+      list.className = "history-list";
+      for (const player of historyPlayers(entry)) {
+        const row = document.createElement("article");
+        row.className = "history-player";
+        const name = document.createElement("strong");
+        name.textContent = `${player.name} · ${playerLabel(player)}`;
+        row.append(name, handRow(player.cards.map((card) => ({ ...card, up: true })), false));
+        list.append(row);
+      }
+      sheet.append(head, list);
     }
-    sheet.append(title, list);
+
+    function paintDeck() {
+      sheet.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "history-detail-head";
+      const back = document.createElement("button");
+      back.type = "button";
+      styleButton(back, { tone: "white", shape: "square" });
+      back.classList.add("history-deck-back");
+      back.setAttribute("aria-label", "Quay lại chi tiết hiệp");
+      back.innerHTML = chevronIcon("left");
+      back.addEventListener("click", paintPlayers);
+      const title = document.createElement("strong");
+      title.textContent = "Bộ bài đã xào";
+      head.append(back, title);
+      const hint = document.createElement("p");
+      hint.className = "history-deck-hint";
+      hint.textContent = "Thứ tự từ trên xuống: lá đầu chia trước, theo chỗ ngồi 1 → 8, mỗi vòng một lá, đủ 3 vòng.";
+      const grid = document.createElement("div");
+      grid.className = "history-deck-grid";
+      entry.deck.forEach((card, index) => {
+        const cell = document.createElement("div");
+        cell.className = "history-deck-card";
+        const num = document.createElement("span");
+        num.textContent = String(index + 1);
+        cell.append(num, cardFace({ ...card, up: true }, false, false));
+        grid.append(cell);
+      });
+      sheet.append(head, hint, grid);
+    }
+
+    paintPlayers();
     showSheet();
   }
 
   function fillHistory(model) {
     history.replaceChildren();
-    if (model.history.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "hint";
-      empty.textContent = "Chưa có hiệp nào.";
-      history.append(empty);
-      return;
-    }
     const list = document.createElement("div");
     list.className = "history-list";
+    if (model.history.length === 0) {
+      const empty = document.createElement("button");
+      empty.type = "button";
+      empty.className = "history-row";
+      empty.disabled = true;
+      const text = document.createElement("span");
+      text.textContent = "Chưa có lịch sử trận đấu";
+      empty.append(text);
+      list.append(empty);
+      history.append(list);
+      return;
+    }
     model.history.forEach((item, index) => {
       const row = document.createElement("button");
       row.type = "button";
@@ -410,9 +480,10 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
       "replay-done": "Đã sẵn sàng",
       "look-pending": "Đang lấy bài...",
     }[model.action];
+    const locked = model.action === "replay-locked";
     action.hidden = !labelText && !doneText;
-    action.disabled = Boolean(doneText);
-    action.dataset.action = labelText ? model.action : "";
+    action.disabled = Boolean(doneText) || locked;
+    action.dataset.action = labelText && !doneText && !locked ? model.action : "";
     action.textContent = doneText || labelText || "";
   }
 

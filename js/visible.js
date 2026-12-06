@@ -1,5 +1,5 @@
 import { handLabel, isBaCao, scoreHand } from "./cards.js";
-import { allReady, allReplay } from "./round.js";
+import { allReady, allReplay, canMarkReplay } from "./round.js";
 
 function faceUp(cards) {
   return (cards || []).map((card) => ({ ...card, up: true }));
@@ -49,7 +49,9 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
     else if (!room.flipped[myId]) action = "flip";
     else action = "flip-done";
   } else if (room.phase === "result") {
-    action = room.replay[myId] ? "replay-done" : "replay";
+    if (room.replay[myId]) action = "replay-done";
+    else if (!canMarkReplay(room)) action = "replay-locked";
+    else action = "replay";
   }
   const showDeal = isHost && (room.phase === "lobby" || room.phase === "result");
   const canDeal = showDeal && (allReady(room) || allReplay(room));

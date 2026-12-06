@@ -1,6 +1,5 @@
 import { judgeHands, scoreHand } from "./cards.js";
 import { createDeckBox } from "./deck-box.js";
-import { parseWire } from "./messages.js";
 import {
   addSeat,
   allFlipped,
@@ -16,9 +15,10 @@ import {
   markReady,
   markReplay,
   moveSeat,
+  msUntilReplayOpen,
   removeSeat,
 } from "./round.js";
-import { cleanId, cleanName } from "./user.js";
+import { cleanId, cleanName, parseWire } from "./shared/index.js";
 import { toVisible } from "./visible.js";
 
 /** Khớp CSS xào: flash nhẹ + lắc một nhịp rồi về chỗ cũ, rồi mới chia. */
@@ -65,12 +65,14 @@ function wait(ms) {
 export function createHostSession({ me, send, onChange }) {
   let room = createRoom(me);
   let box = null;
+  let handDeck = null;
   let handToken = 0;
   let starting = false;
   let myCards = null;
   let peeked = [false, false, false];
   let lookPending = false;
   let notice = "";
+  let replayUnlockTimer = 0;
   const conns = new Map();
   const devices = new Map();
   const banned = new Set();
@@ -87,12 +89,22 @@ export function createHostSession({ me, send, onChange }) {
     }));
   }
 
+  function scheduleReplayUnlock() {
+    clearTimeout(replayUnlockTimer);
+    const wait = msUntilReplayOpen(room);
+    if (wait <= 0) return;
+    replayUnlockTimer = setTimeout(() => {
+      if (room.phase === "result") render();
+    }, wait);
+  }
+
   function publish(type, target) {
     room = { ...room, seq: room.seq + 1 };
     const message = { type, seq: room.seq, room };
     const list = target ? [conns.get(target)].filter(Boolean) : [...conns.values()];
     for (const conn of list) send(conn, message);
     render();
+    if (type === "result") scheduleReplayUnlock();
   }
 
   function resetLocalHand() {
@@ -113,9 +125,11 @@ export function createHostSession({ me, send, onChange }) {
     publish("shuffle");
     try {
       box = await createDeckBox(order);
+      handDeck = box.deck;
     } catch {
       if (token !== handToken) return;
       box = null;
+      handDeck = null;
       room = cancelRound(room);
       notice = "Không xào được bài. Bấm Chia bài để thử lại.";
       publish("cancel");
@@ -145,6 +159,7 @@ export function createHostSession({ me, send, onChange }) {
     handToken += 1;
     starting = false;
     box = null;
+    handDeck = null;
     resetLocalHand();
     room = cancelRound(room);
     notice = "Có người rời giữa hiệp. Hiệp này không tính.";
@@ -176,7 +191,8 @@ export function createHostSession({ me, send, onChange }) {
       hands[player.id] = room.revealed[player.id];
       scores[player.id] = scoreHand(room.revealed[player.id]);
     }
-    room = finishHand(room, judgeHands(hands), scores);
+    room = finishHand(room, judgeHands(hands), scores, handDeck);
+    handDeck = null;
     publish("result");
   }
 
@@ -329,6 +345,7 @@ export function createHostSession({ me, send, onChange }) {
     destroy() {
       handToken += 1;
       box = null;
+      clearTimeout(replayUnlockTimer);
     },
   };
 }

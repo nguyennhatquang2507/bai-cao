@@ -1,5 +1,5 @@
-import { isFresh, parseWire } from "./messages.js";
-import { acceptSnapshot } from "./round.js";
+import { acceptSnapshot, msUntilReplayOpen } from "./round.js";
+import { isFresh, parseWire } from "./shared/index.js";
 import { toVisible } from "./visible.js";
 
 export function createGuestSession({ myId, send, onChange }) {
@@ -11,6 +11,7 @@ export function createGuestSession({ myId, send, onChange }) {
   let lookPending = false;
   let notice = "";
   let lookTimer = 0;
+  let replayUnlockTimer = 0;
 
   function render() {
     if (!room) {
@@ -26,6 +27,16 @@ export function createGuestSession({ myId, send, onChange }) {
       lookPending,
       notice,
     }));
+  }
+
+  function scheduleReplayUnlock() {
+    clearTimeout(replayUnlockTimer);
+    if (!room) return;
+    const wait = msUntilReplayOpen(room);
+    if (wait <= 0) return;
+    replayUnlockTimer = setTimeout(() => {
+      if (room?.phase === "result") render();
+    }, wait);
   }
 
   function resetLocalHand() {
@@ -91,6 +102,7 @@ export function createGuestSession({ myId, send, onChange }) {
           onChange({ fatal: "removed" });
           return;
         }
+        if (message.type === "result" || room?.phase === "result") scheduleReplayUnlock();
       }
       if (message.type === "your-cards" && Array.isArray(message.cards)) {
         myCards = message.cards.map((card) => ({ ...card }));
@@ -126,6 +138,7 @@ export function createGuestSession({ myId, send, onChange }) {
     move() {},
     destroy() {
       clearTimeout(lookTimer);
+      clearTimeout(replayUnlockTimer);
     },
   };
 }

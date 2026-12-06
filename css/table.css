@@ -378,6 +378,12 @@ button.history-player:active {
   translate: none;
 }
 
+button.history-row:disabled {
+  opacity: 0.55;
+  cursor: default;
+  color: var(--muted);
+}
+
 .action-bar button.primary {
   width: 100%;
   font-size: 0.98rem;
@@ -415,11 +421,81 @@ button.history-player:active {
 }
 
 .sheet.is-history {
+  position: relative;
   width: min(100%, 22rem);
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   justify-items: stretch;
   text-align: left;
+}
+
+.history-detail-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 0.45rem;
+  min-height: 2.1rem;
+}
+
+.history-detail-head:has(.history-deck-back) {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+
+.history-detail-head strong {
+  font-size: 1.05rem;
+  line-height: 1.35;
+  padding-right: 0.15rem;
+}
+
+.sheet.is-history .history-deck-btn,
+.sheet.is-history .history-deck-back {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  max-width: 1.75rem;
+  padding: 0;
+  border-radius: 0.4rem;
+  flex: 0 0 auto;
+}
+
+.sheet.is-history .history-deck-btn svg,
+.sheet.is-history .history-deck-back svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  display: block;
+}
+
+.history-deck-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.history-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem 0.35rem;
+}
+
+.history-deck-card {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+}
+
+.history-deck-card span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.history-deck-card .card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
 }
 
 .sheet.is-history .history-player .mini-cards {

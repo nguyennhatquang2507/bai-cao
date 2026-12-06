@@ -21,7 +21,7 @@ export function describeNetError(error) {
     return "Không nối được máy bắt tay. Kiểm tra mạng rồi thử lại.";
   }
   if (type === "timeout") return "Hết thời gian chờ kết nối. Thử lại.";
-  if (type === "full") return "Phòng đã đủ 8 người.";
+  if (type === "full") return "Phòng đã đầy.";
   if (type === "banned") return "Bạn đã bị mời ra khỏi phòng này.";
   if (type === "removed") return "Bạn đã được mời ra khỏi phòng.";
   if (type === "name") return invalidNameMessage();

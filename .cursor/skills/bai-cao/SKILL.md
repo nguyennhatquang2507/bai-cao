@@ -41,7 +41,8 @@ Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. 
 | File | Việc |
 |------|------|
 | `js/cards.js` | `scoreHand`, `isBaCao`, `handLabel`, `judgeHands` |
-| `js/round.js` | phòng, chia, flip, `finishHand` (+ điểm thắng/hòa) + lịch sử/`result.baCao` |
+| `js/round.js` | phòng, chia, flip, `finishHand` (+ điểm thắng/hòa) + lịch sử (players theo chỗ, snapshot `deck`)/`result.baCao`; khóa replay `REPLAY_GUARD_MS` sau `resultAt` |
+| `js/deck-box.js` | xào kín; trả `deck` snapshot cho audit lịch sử |
 | `js/host.js` | chủ phòng, deck box, `look` / `peek` / `flip`, gọi `judgeHands`; tốc độ chia theo số người (`dealMsForCount`); tên join qua `cleanName` từ `user.js` |
 | `js/guest.js` | khách; `peeked` + `pendingPeek`; nhận `your-cards` |
 | `js/visible.js` | model bàn: `peeked`, `canPeek`, `label`, `wins`, action look→flip |
