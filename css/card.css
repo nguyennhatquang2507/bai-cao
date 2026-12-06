@@ -43,7 +43,6 @@
   align-self: start;
   justify-self: start;
   padding: 0.18rem 0 0 0.22rem;
-  font-family: Georgia, "Times New Roman", serif;
   font-size: 0.72rem;
 }
 
@@ -62,6 +61,20 @@
 
 .card.is-fresh { animation: arrive 0.35s ease-out; }
 
+.card.is-peekable {
+  cursor: pointer;
+}
+
+.card.is-peekable:focus-visible {
+  outline: 2px solid #e6d3a4;
+  outline-offset: 2px;
+}
+
+.card.is-peeking {
+  animation: peek-flip 0.45s ease-out;
+  transform-style: preserve-3d;
+}
+
 .mini-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -76,12 +89,14 @@
 
 .seat .mini-cards {
   width: min(100%, 4.1rem);
+  margin-inline: auto;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .mini-cards.is-large {
   width: auto;
   grid-template-columns: repeat(3, 4.3rem);
+  perspective: 700px;
 }
 
 .seat .card,
@@ -113,6 +128,12 @@
   to { transform: translateY(0); opacity: 1; }
 }
 
+@keyframes peek-flip {
+  from { transform: rotateY(90deg); }
+  to { transform: rotateY(0deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .card.is-fresh { animation: none; }
+  .card.is-fresh,
+  .card.is-peeking { animation: none; }
 }

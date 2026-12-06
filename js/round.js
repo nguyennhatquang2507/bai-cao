@@ -27,6 +27,7 @@ export function createRoom(player) {
   return {
     seq: 0,
     handId: 0,
+    hostId: player.id,
     phase: "lobby",
     seats: [{ id: player.id, name: player.name, inHand: true, place: 1 }],
     ready: {},
@@ -188,11 +189,13 @@ export function finishHand(room, judged, scores) {
         draws: prev.draws + (outcome === "draw" ? 1 : 0),
         losses: prev.losses + (outcome === "loss" ? 1 : 0),
       };
+      const cards = room.revealed[seat.id].map((card) => ({ ...card }));
       return {
         name: seat.name,
         score: scores[seat.id],
+        baCao: Boolean(judged.baCao && judged.topIds.includes(seat.id)),
         outcome,
-        cards: room.revealed[seat.id].map((card) => ({ ...card })),
+        cards,
       };
     });
   const solo = judged.topIds.length === 1;
@@ -203,12 +206,19 @@ export function finishHand(room, judged, scores) {
     dealt: {},
     pulseSeatId: null,
     ready: {},
-    result: { scores, best: judged.best, topIds: judged.topIds, outcomes: judged.outcomes },
+    result: {
+      scores,
+      best: judged.best,
+      topIds: judged.topIds,
+      outcomes: judged.outcomes,
+      baCao: Boolean(judged.baCao),
+    },
     history: [
       ...(room.history || []),
       {
         handId: room.handId,
         draw: !solo,
+        baCao: Boolean(judged.baCao),
         winnerName: winner ? winner.name : "",
         winnerCards: winner ? winner.cards : [],
         players,

@@ -1,62 +1,6 @@
-:root {
-  color-scheme: dark;
-  --bg: #14241c;
-  --ink: #f4efe4;
-  --muted: #c9c0ae;
-  --line: rgba(232, 214, 176, 0.35);
-  --felt: #1e4636;
-  --button: #f3ead7;
-  --button-ink: #1c1915;
-  --danger: #ffd0c6;
-  --safe-bottom: env(safe-area-inset-bottom);
-  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
-}
-
 * { box-sizing: border-box; }
 
 [hidden] { display: none !important; }
-
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background:
-    radial-gradient(circle at top, #2a5342 0, transparent 28rem),
-    var(--bg);
-  color: var(--ink);
-}
-
-#app {
-  width: min(100%, 36rem);
-  min-height: 100dvh;
-  margin: 0 auto;
-}
-
-button,
-input {
-  font: inherit;
-  touch-action: manipulation;
-}
-
-button {
-  min-height: 3rem;
-  border: 0;
-  border-radius: 999px;
-  padding: 0.75rem 1.1rem;
-  background: var(--button);
-  color: var(--button-ink);
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #e6c98a;
-  outline-offset: 2px;
-}
 
 .noscript {
   padding: 1rem;

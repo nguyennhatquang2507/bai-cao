@@ -3,6 +3,7 @@ import { createHostSession } from "./host.js";
 import { describeNetError } from "./messages.js";
 import { makeRoomCode, openGuest, openHost } from "./net.js";
 import { cleanName } from "./round.js";
+import { bindKeyboardSafeOverlays, setupShellNav } from "./shell.js";
 import { showHome } from "./view-home.js";
 import { createTableView } from "./view-table.js";
 
@@ -14,6 +15,18 @@ const DEVICE_KEY = "bai-cao-device";
 let link = null;
 let session = null;
 let attempt = 0;
+
+const shellNav = setupShellNav({
+  onLeave: () => {
+    attempt += 1;
+    destroySession();
+    goHome();
+  },
+});
+
+function syncShellNav() {
+  shellNav.setMode(codeFromLocation() ? "room" : "home");
+}
 
 function codeFromLocation() {
   const parts = window.location.pathname.split("/").filter(Boolean);
@@ -84,10 +97,12 @@ function goHome(error = "", draft = {}) {
     ? window.location.pathname
     : `${window.location.pathname}/`;
   if (here !== path) history.replaceState({ screen: "home" }, "", path);
+  syncShellNav();
   showEntry(error, false, draft);
 }
 
 function showEntry(error, busy = false, draft = {}) {
+  syncShellNav();
   const name = draft.name ?? storedName();
   const roomCode = codeFromLocation();
   showHome(root, {
@@ -114,6 +129,7 @@ function showEntry(error, busy = false, draft = {}) {
 }
 
 function boot() {
+  syncShellNav();
   const code = codeFromLocation();
   const name = storedName();
   if (code && name) {
@@ -129,6 +145,7 @@ function mountTable(code) {
     onAction: (action) => session?.[action]?.(),
     onMove: (id, direction) => session?.move(id, direction),
     onKick: (id, ban) => session?.kick?.(id, ban),
+    onPeek: (index) => session?.peek?.(index),
   });
   return (model) => {
     if (model?.fatal) {
@@ -177,6 +194,7 @@ async function startHost(rawName) {
       bridge.send = (conn, message) => hostLink.send(conn, message);
       link = hostLink;
       enterRoomUrl(code);
+      syncShellNav();
       session.render();
       return;
     } catch (error) {
@@ -226,6 +244,7 @@ async function startGuest(rawName, rawCode) {
     }
     link.send({ type: "join", id: me.id, name, device: deviceId() });
     enterRoomUrl(code);
+    syncShellNav();
     session.render();
   } catch (error) {
     destroySession();
@@ -236,6 +255,7 @@ async function startGuest(rawName, rawCode) {
   }
 }
 
+bindKeyboardSafeOverlays();
 boot();
 window.addEventListener("pagehide", destroySession);
 window.addEventListener("popstate", () => {

@@ -1,4 +1,4 @@
-import { judgeTable, scoreHand } from "./cards.js";
+import { judgeHands, scoreHand } from "./cards.js";
 import { createDeckBox } from "./deck-box.js";
 import {
   addSeat,
@@ -67,7 +67,7 @@ export function createHostSession({ me, send, onChange }) {
   let handToken = 0;
   let starting = false;
   let myCards = null;
-  let looked = false;
+  let peeked = [false, false, false];
   let lookPending = false;
   let notice = "";
   const conns = new Map();
@@ -79,7 +79,7 @@ export function createHostSession({ me, send, onChange }) {
       room,
       myId: me.id,
       myCards,
-      looked,
+      peeked,
       isHost: true,
       lookPending,
       notice,
@@ -96,7 +96,7 @@ export function createHostSession({ me, send, onChange }) {
 
   function resetLocalHand() {
     myCards = null;
-    looked = false;
+    peeked = [false, false, false];
     lookPending = false;
   }
 
@@ -167,12 +167,14 @@ export function createHostSession({ me, send, onChange }) {
       publish("show");
       return;
     }
+    const hands = {};
     const scores = {};
     for (const player of room.seats) {
       if (!player.inHand) continue;
+      hands[player.id] = room.revealed[player.id];
       scores[player.id] = scoreHand(room.revealed[player.id]);
     }
-    room = finishHand(room, judgeTable(scores), scores);
+    room = finishHand(room, judgeHands(hands), scores);
     publish("result");
   }
 
@@ -251,14 +253,45 @@ export function createHostSession({ me, send, onChange }) {
       if (allReady(room, me.id) || allReplay(room, me.id)) beginHand();
     },
     async look() {
-      if (room.phase !== "play" || looked || lookPending || !box) return;
+      if (room.phase !== "play" || lookPending || !box) return;
+      if (peeked.every(Boolean)) return;
       const seat = room.seats.find((item) => item.id === me.id);
       if (!seat?.inHand) return;
+      if (myCards) {
+        peeked = [true, true, true];
+        notice = "";
+        render();
+        return;
+      }
       lookPending = true;
       render();
       try {
         myCards = await box.cardsFor(me.id);
-        looked = true;
+        peeked = [true, true, true];
+        notice = "";
+      } catch {
+        notice = "Chưa mở được bài. Bấm Xem bài lại.";
+      }
+      lookPending = false;
+      render();
+    },
+    async peek(index) {
+      if (room.phase !== "play" || lookPending || !box) return;
+      if (!Number.isInteger(index) || index < 0 || index > 2) return;
+      if (peeked[index]) return;
+      const seat = room.seats.find((item) => item.id === me.id);
+      if (!seat?.inHand) return;
+      if (myCards) {
+        peeked = peeked.map((open, i) => open || i === index);
+        notice = "";
+        render();
+        return;
+      }
+      lookPending = true;
+      render();
+      try {
+        myCards = await box.cardsFor(me.id);
+        peeked = [false, false, false].map((_, i) => i === index);
         notice = "";
       } catch {
         notice = "Chưa mở được bài. Bấm Xem bài lại.";

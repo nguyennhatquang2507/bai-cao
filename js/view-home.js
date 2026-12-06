@@ -10,12 +10,10 @@ export function showHome(root, { error, busy, name, code, requireName, nameButto
   const screen = document.createElement("section");
   screen.className = "home";
 
-  const title = document.createElement("h1");
-  title.textContent = "Bài cào";
   const lede = document.createElement("p");
   lede.className = "lede";
   lede.textContent = "Bộ bài 3 lá trên trình duyệt. Không tiền, không tài khoản. Tối đa 8 người.";
-  screen.append(title, lede);
+  screen.append(lede);
 
   const nameInput = document.createElement("input");
   nameInput.value = name || "";

@@ -14,6 +14,7 @@ const RANKS = [
   ["Q", 0],
   ["K", 0],
 ];
+const FACE = new Set(["J", "Q", "K"]);
 
 export function createDeck() {
   const cards = [];
@@ -30,8 +31,28 @@ export function scoreHand(cards) {
   return total % 10;
 }
 
-export function judgeTable(scores) {
-  const ids = Object.keys(scores);
+export function isBaCao(cards) {
+  return Boolean(cards?.length === 3 && cards.every((card) => FACE.has(card.rank)));
+}
+
+export function handLabel(cards, score) {
+  if (isBaCao(cards)) return "Ba cào";
+  if (score === 0) return "Bù";
+  return `${score} nút`;
+}
+
+export function judgeHands(hands) {
+  const ids = Object.keys(hands);
+  const baCaoIds = ids.filter((id) => isBaCao(hands[id]));
+  if (baCaoIds.length > 0) {
+    const solo = baCaoIds.length === 1;
+    const outcomes = {};
+    for (const id of ids) {
+      outcomes[id] = baCaoIds.includes(id) ? (solo ? "win" : "draw") : "loss";
+    }
+    return { best: null, topIds: baCaoIds, outcomes, baCao: true };
+  }
+  const scores = Object.fromEntries(ids.map((id) => [id, scoreHand(hands[id])]));
   const best = Math.max(...ids.map((id) => scores[id]));
   const topIds = ids.filter((id) => scores[id] === best);
   const solo = topIds.length === 1;
@@ -39,5 +60,5 @@ export function judgeTable(scores) {
   for (const id of ids) {
     outcomes[id] = scores[id] !== best ? "loss" : solo ? "win" : "draw";
   }
-  return { best, topIds, outcomes };
+  return { best, topIds, outcomes, baCao: false };
 }

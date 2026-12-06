@@ -1,3 +1,6 @@
+import { handLabel } from "./cards.js";
+import { chevronIcon, createRoomCluster, styleButton } from "./shell.js";
+
 const SUIT = { spades: "♠", hearts: "♥", diamonds: "♦", clubs: "♣" };
 const ACTION = {
   ready: "Sẵn sàng",
@@ -8,24 +11,24 @@ const ACTION = {
 };
 const OUTCOME = { win: "Thắng", draw: "Hòa", loss: "Thua" };
 
-function nutText(score) {
-  return score === 0 ? "Bù" : `${score} nút`;
+function playerLabel(player) {
+  return handLabel(player.cards, player.score);
 }
 const PLACES = [1, 2, 3, 8, 4, 7, 6, 5];
 const MOVE = {
-  1: [{ arrow: "↓", label: "Xuống", step: -1 }, { arrow: "→", label: "Sang phải", step: 1 }],
-  2: [{ arrow: "←", label: "Sang trái", step: -1 }, { arrow: "→", label: "Sang phải", step: 1 }],
-  3: [{ arrow: "←", label: "Sang trái", step: -1 }, { arrow: "↓", label: "Xuống", step: 1 }],
-  4: [{ arrow: "↑", label: "Lên", step: -1 }, { arrow: "↓", label: "Xuống", step: 1 }],
-  5: [{ arrow: "←", label: "Sang trái", step: 1 }, { arrow: "↑", label: "Lên", step: -1 }],
-  6: [{ arrow: "←", label: "Sang trái", step: 1 }, { arrow: "→", label: "Sang phải", step: -1 }],
-  7: [{ arrow: "↑", label: "Lên", step: 1 }, { arrow: "→", label: "Sang phải", step: -1 }],
-  8: [{ arrow: "↓", label: "Xuống", step: -1 }, { arrow: "↑", label: "Lên", step: 1 }],
+  1: [{ dir: "down", label: "Xuống", step: -1 }, { dir: "right", label: "Sang phải", step: 1 }],
+  2: [{ dir: "left", label: "Sang trái", step: -1 }, { dir: "right", label: "Sang phải", step: 1 }],
+  3: [{ dir: "left", label: "Sang trái", step: -1 }, { dir: "down", label: "Xuống", step: 1 }],
+  4: [{ dir: "up", label: "Lên", step: -1 }, { dir: "down", label: "Xuống", step: 1 }],
+  5: [{ dir: "left", label: "Sang trái", step: 1 }, { dir: "up", label: "Lên", step: -1 }],
+  6: [{ dir: "left", label: "Sang trái", step: 1 }, { dir: "right", label: "Sang phải", step: -1 }],
+  7: [{ dir: "up", label: "Lên", step: 1 }, { dir: "right", label: "Sang phải", step: -1 }],
+  8: [{ dir: "down", label: "Xuống", step: -1 }, { dir: "up", label: "Lên", step: 1 }],
 };
 
-function cardFace(card, fresh, large) {
+function cardFace(card, fresh, large, peeking) {
   const el = document.createElement("div");
-  el.className = `card${card.up ? " is-up" : " is-down"}${fresh ? " is-fresh" : ""}${large ? " is-large" : ""}`;
+  el.className = `card${card.up ? " is-up" : " is-down"}${fresh ? " is-fresh" : ""}${large ? " is-large" : ""}${peeking ? " is-peeking" : ""}`;
   if (!card.up) return el;
   el.dataset.suit = card.suit;
   const corner = document.createElement("div");
@@ -38,16 +41,31 @@ function cardFace(card, fresh, large) {
   return el;
 }
 
-function handRow(cards, freshLast, large) {
+function handRow(cards, freshLast, large, peekOpts) {
   const row = document.createElement("div");
   row.className = large ? "mini-cards is-large" : "mini-cards";
   cards.forEach((card, index) => {
-    row.append(cardFace(card, freshLast && index === cards.length - 1, large));
+    const peeking = Boolean(peekOpts?.justOpened?.has(index));
+    const el = cardFace(card, freshLast && index === cards.length - 1, large, peeking);
+    if (large && peekOpts?.canPeek && !card.up && typeof peekOpts.onPeek === "function") {
+      el.classList.add("is-peekable");
+      el.setAttribute("role", "button");
+      el.tabIndex = 0;
+      el.setAttribute("aria-label", `Xem lá ${index + 1}`);
+      el.addEventListener("click", () => peekOpts.onPeek(index));
+      el.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          peekOpts.onPeek(index);
+        }
+      });
+    }
+    row.append(el);
   });
   return row;
 }
 
-export function createTableView(root, { code, onAction, onMove, onKick }) {
+export function createTableView(root, { code, onAction, onMove, onKick, onPeek }) {
   let historyOpen = false;
   let lastModel = null;
   let reordering = false;
@@ -57,6 +75,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
   let kickGuard = 0;
   let resultHandId = null;
   let resultTimer = null;
+  let prevPeeked = [false, false, false];
 
   const screen = document.createElement("section");
   screen.className = "table-screen";
@@ -64,13 +83,6 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
   top.className = "topbar";
   const codeLine = document.createElement("div");
   codeLine.className = "code-line";
-  const copyCode = document.createElement("button");
-  copyCode.type = "button";
-  copyCode.className = "room-code";
-  copyCode.textContent = code.toUpperCase();
-  const hidden = document.createElement("input");
-  hidden.className = "copy-field";
-  hidden.readOnly = true;
   const tools = document.createElement("div");
   tools.className = "code-tools";
   const moveButton = document.createElement("button");
@@ -81,7 +93,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
   historyButton.type = "button";
   historyButton.textContent = "Lịch sử";
   tools.append(moveButton, historyButton);
-  codeLine.append(copyCode, hidden, tools);
+  codeLine.append(createRoomCluster(code), tools);
   top.append(codeLine);
 
   const status = document.createElement("p");
@@ -153,6 +165,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     const yes = document.createElement("button");
     yes.type = "button";
     yes.className = "kick-go";
+    styleButton(yes, { tone: "red", shape: "wide" });
     yes.textContent = "Mời ra";
     yes.addEventListener("click", () => {
       onKick(seat.id, box.checked);
@@ -160,6 +173,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     });
     const no = document.createElement("button");
     no.type = "button";
+    styleButton(no, { tone: "green", shape: "wide" });
     no.textContent = "Hủy";
     no.addEventListener("click", () => closeOverlay());
     sheet.append(title, choice, yes, no);
@@ -175,9 +189,9 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     const wins = document.createElement("p");
     wins.textContent = `Thắng: ${seat.wins}`;
     sheet.append(title, wins);
-    if (seat.score !== null && !seat.replayed) {
+    if (seat.label && !seat.replayed) {
       const score = document.createElement("p");
-      score.textContent = nutText(seat.score);
+      score.textContent = seat.label;
       sheet.append(score);
     }
     if (seat.publicCards.length > 0) sheet.append(handRow(seat.publicCards, false, true));
@@ -194,7 +208,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     const title = document.createElement("strong");
     title.textContent = popup.names.join(", ");
     const score = document.createElement("p");
-    score.textContent = nutText(popup.score);
+    score.textContent = popup.label;
     sheet.append(label, title, score);
     if (!popup.draw && popup.cards.length > 0) sheet.append(handRow(popup.cards, false, true));
     showSheet();
@@ -204,23 +218,6 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     }, 5000);
   }
 
-  async function copy(button, value, restore) {
-    hidden.value = value;
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      hidden.select();
-      document.execCommand("copy");
-    }
-    button.textContent = "Đã copy";
-    button.disabled = true;
-    setTimeout(() => {
-      button.textContent = restore;
-      button.disabled = false;
-    }, 2000);
-  }
-
-  copyCode.addEventListener("click", () => copy(copyCode, code, code.toUpperCase()));
   moveButton.addEventListener("click", () => {
     reordering = !reordering;
     detailId = null;
@@ -229,6 +226,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
   });
   historyButton.addEventListener("click", () => {
     historyOpen = !historyOpen;
+    if (historyOpen) reordering = false;
     if (!historyOpen && overlayMode === "history") closeOverlay();
     if (lastModel) render(lastModel);
   });
@@ -257,7 +255,7 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
       const row = document.createElement("article");
       row.className = "history-player";
       const name = document.createElement("strong");
-      name.textContent = `${player.name} · ${nutText(player.score)} · ${OUTCOME[player.outcome]}`;
+      name.textContent = `${player.name} · ${playerLabel(player)} · ${OUTCOME[player.outcome]}`;
       row.append(name, handRow(player.cards.map((card) => ({ ...card, up: true })), false));
       list.append(row);
     }
@@ -297,7 +295,8 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     if (!screen.isConnected) root.replaceChildren(screen);
     status.hidden = !model.notice;
     status.textContent = model.notice || "";
-    moveButton.hidden = !model.canReorder;
+    if (historyOpen) reordering = false;
+    moveButton.hidden = !model.canReorder || historyOpen;
     moveButton.textContent = reordering ? "Xong" : "Đổi chỗ";
     moveButton.classList.toggle("is-on", reordering);
     historyButton.textContent = historyOpen ? "Đóng" : "Lịch sử";
@@ -305,9 +304,25 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
     board.hidden = historyOpen;
     if (historyOpen) fillHistory(model);
     const mine = model.seats.find((seat) => seat.isMe);
+    const peeked = model.peeked || [false, false, false];
+    const justOpened = new Set();
+    if (model.phase === "play" && mine?.hand?.length) {
+      peeked.forEach((open, index) => {
+        if (open && !prevPeeked[index]) justOpened.add(index);
+      });
+      prevPeeked = peeked.map(Boolean);
+    } else {
+      prevPeeked = [false, false, false];
+    }
     myHand.replaceChildren();
     myHand.hidden = historyOpen || !mine || mine.hand.length === 0;
-    if (!myHand.hidden) myHand.append(handRow(mine.hand, mine.fresh, true));
+    if (!myHand.hidden) {
+      myHand.append(handRow(mine.hand, mine.fresh, true, {
+        canPeek: Boolean(model.canPeek),
+        justOpened,
+        onPeek,
+      }));
+    }
     board.replaceChildren();
     const byPlace = new Map(model.seats.map((seat) => [seat.place, seat]));
     for (const place of PLACES) {
@@ -316,12 +331,19 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
       const waiting = model.phase === "lobby" || model.phase === "result";
       const readySeat = waiting && seat && ((model.phase === "lobby" && seat.ready) || seat.replayed);
       const resultSeat = waiting && seat && model.phase === "result" && !seat.replayed ? seat.outcome : "";
-      const border = readySeat ? " is-ready" : resultSeat === "win" ? " is-win" : resultSeat === "loss" ? " is-loss" : resultSeat === "draw" ? " is-draw" : "";
-      cell.className = `seat place-${place}${seat?.isMe ? " is-me" : ""}${border}`;
+      const border = readySeat ? " is-ready" : resultSeat === "win" || resultSeat === "draw" ? " is-win" : "";
+      cell.className = `seat place-${place}${seat?.isMe ? " is-me" : ""}${seat?.isHostSeat ? " is-host" : ""}${border}`;
       if (!seat) {
         cell.classList.add("is-empty");
         board.append(cell);
         continue;
+      }
+      if (seat.isHostSeat) {
+        const crown = document.createElement("span");
+        crown.className = "seat-crown";
+        crown.setAttribute("aria-hidden", "true");
+        crown.innerHTML = `<svg viewBox="0 0 24 16" width="14" height="10" aria-hidden="true"><path fill="currentColor" d="M2 14h20l-1.5-8-4.5 4L12 2 8 10 3.5 6 2 14zm1.2 1.5h17.6V16H3.2z"/></svg>`;
+        cell.append(crown);
       }
       const head = document.createElement("div");
       head.className = "seat-head";
@@ -333,36 +355,39 @@ export function createTableView(root, { code, onAction, onMove, onKick }) {
       const note = document.createElement("p");
       note.className = "meta";
       if (model.phase === "result") {
-        if (!seat.replayed && seat.score !== null) note.textContent = nutText(seat.score);
+        if (!seat.replayed && seat.label) note.textContent = seat.label;
       } else if (!seat.inHand) note.textContent = "Chờ hiệp sau";
-      else if (seat.score !== null) note.textContent = nutText(seat.score);
+      else if (seat.label) note.textContent = seat.label;
       cell.append(head, handRow(seat.cards, seat.fresh));
       if (note.textContent) cell.append(note);
       if (reordering) {
-        const actions = document.createElement("div");
-        actions.className = "seat-actions";
-        for (const move of MOVE[place]) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = move.arrow;
-          button.setAttribute("aria-label", move.label);
-          button.addEventListener("click", (event) => {
-            event.stopPropagation();
-            onMove(seat.id, move.step);
-          });
-          actions.append(button);
-        }
         if (!seat.isMe && onKick) {
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "seat-kick";
+          styleButton(remove, { tone: "red", shape: "square" });
           remove.textContent = "×";
           remove.setAttribute("aria-label", "Mời ra");
           remove.addEventListener("click", (event) => {
             event.stopPropagation();
             confirmKick(seat);
           });
-          actions.append(remove);
+          cell.append(remove);
+        }
+        const actions = document.createElement("div");
+        actions.className = "seat-actions";
+        for (const move of MOVE[place]) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "seat-move";
+          styleButton(button, { tone: "green", shape: "square" });
+          button.innerHTML = chevronIcon(move.dir);
+          button.setAttribute("aria-label", move.label);
+          button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            onMove(seat.id, move.step);
+          });
+          actions.append(button);
         }
         cell.append(actions);
       } else {

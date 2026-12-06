@@ -1,0 +1,18 @@
+---
+description: Vỏ chung HTML/CSS/JS thuần cho game trên GitHub Pages
+alwaysApply: true
+---
+
+# Vỏ và cách làm UI
+
+- Không React, không framework, không bước build. HTML, CSS, JavaScript module thuần. GitHub Pages phục vụ file tĩnh.
+- Vỏ dùng chung: `css/shell.css`, `js/shell.js`, khối `.shell` trong `index.html` và `404.html`. Game sau copy các phần đó; mỗi game khóa một bản riêng.
+- Nút mới dùng `styleButton(el, { tone, shape })` từ `js/shell.js`.
+  - `tone`: `white` | `green` | `red` | `yellow`
+  - `shape`: `square` | `wide`
+- Mũi tên hướng dùng `chevronIcon(direction)` với `left` | `right` | `up` | `down`.
+- Nút mã phòng dùng `createRoomCluster(code)` → **wide yellow**, chiều ngang cố định, chữ **Mã phòng:** + mã.
+- Header: tên game vàng gold neon; game bài có thêm bốn chất ♠ ♥ ♦ ♣. Nav nhà/back là **square white** qua `setupShellNav`.
+- Popup có ô nhập phải chịu được bàn phím điện thoại; đã có `bindKeyboardSafeOverlays()`.
+- Không tự dựng framework component. Chỉ thêm CSS/JS vỏ khi nhiều màn hoặc nhiều game thật sự dùng chung.
+- Luật chơi, xem bài, lật bài, ba cào nằm ở game (`js/cards.js`, host/guest/view), không nhét vào `shell.js`.
