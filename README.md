@@ -7,7 +7,7 @@ Chơi ngay: [nguyennhatquang2507.github.io/bai-cao](https://nguyennhatquang2507.
 ## Vào bàn
 
 1. Gõ tên. Lần sau trình duyệt nhớ giúp, khỏi gõ lại.
-2. **Tạo phòng** nếu bạn là người giữ bàn. **Đã có phòng** nếu bạn đã có mã.
+2. **Tạo phòng** nếu bạn là người giữ bàn. **Đã có phòng** rồi nhập mã để **Vào phòng**.
 3. Người tạo phòng gửi mã, hoặc gửi luôn địa chỉ phòng. Bạn bè mở link là vào.
 
 Mã phòng nằm trên bàn. Bấm vào mã để chép. Chủ phòng nên để màn hình mở và nên dùng Wi-Fi. Tắt tab của chủ phòng là phòng mất.
@@ -18,7 +18,7 @@ Một phòng có từ 2 đến 8 người. Trùng tên vẫn vào được.
 
 1. Mọi người bấm **Sẵn sàng**, kể cả chủ phòng. Ô của ai bấm thì hiện chữ **Sẵn sàng**.
 2. Khi mọi người đã sẵn sàng, kể cả chủ phòng, nút **Chia bài** của chủ phòng bấm được. Bấm là xào và chia.
-3. Mỗi người 3 lá, chia chậm, tất cả úp.
+3. Mỗi người 3 lá, chia chậm (ít người chậm hơn, đông thì nhanh hơn), tất cả úp.
 4. **Xem bài** chỉ mở mặt lá trên máy của bạn. Bàn chung vẫn úp.
 5. **Lật bài** thì 3 lá ngửa cho cả phòng.
 6. Người cuối lật xong, bàn tính nút. Ai cao nhất thì thắng. Cùng nút cao nhất thì hòa.
@@ -42,7 +42,7 @@ Ví dụ: A, 8 và K là 1 + 8 + 0 = 9 nút. 10, J và 5 là 0 + 0 + 5 = 5 nút.
 
 Một người nút cao nhất thì thắng. Từ hai người cùng nút cao nhất thì những người đó hòa. Cả bàn cùng nút thì cả bàn hòa.
 
-Cạnh tên ghi **Thắng: N**, là số hiệp người đó đã thắng trong phòng này. Đóng phòng thì số này mất.
+Bấm vào ô người chơi để xem **Thắng: N** (mỗi hiệp thắng hoặc hòa +1 trong phòng này). Đóng phòng thì số này mất.
 
 ## Bàn
 

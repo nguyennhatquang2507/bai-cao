@@ -1,16 +1,20 @@
 import { createGuestSession } from "./guest.js";
 import { createHostSession } from "./host.js";
 import { describeNetError } from "./messages.js";
-import { makeRoomCode, openGuest, openHost } from "./net.js";
-import { cleanName } from "./round.js";
+import { isRoomCode, makeRoomCode, normalizeRoomCode, openGuest, openHost } from "./net.js";
 import { bindKeyboardSafeOverlays, setupShellNav } from "./shell.js";
+import {
+  cleanName,
+  invalidNameMessage,
+  newPlayerId,
+  setUserName,
+  userId,
+  userName,
+} from "./user.js";
 import { showHome } from "./view-home.js";
 import { createTableView } from "./view-table.js";
 
 const root = document.querySelector("#app");
-const CODE_PATTERN = /^[abcdefghjkmnpqrstuvwxyz23456789]{5}$/;
-const NAME_KEY = "bai-cao-name";
-const DEVICE_KEY = "bai-cao-device";
 
 let link = null;
 let session = null;
@@ -30,32 +34,13 @@ function syncShellNav() {
 
 function codeFromLocation() {
   const parts = window.location.pathname.split("/").filter(Boolean);
-  const last = (parts.at(-1) || "").toLowerCase();
-  return CODE_PATTERN.test(last) ? last : "";
+  return normalizeRoomCode(parts.at(-1) || "");
 }
 
 function enterRoomUrl(code) {
   if (codeFromLocation() === code) return;
   const path = new URL(code, document.baseURI).pathname;
   history.pushState({ room: code }, "", path);
-}
-
-function playerId() {
-  return crypto.randomUUID();
-}
-
-function deviceId() {
-  try {
-    const existing = localStorage.getItem(DEVICE_KEY) || "";
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(existing)) {
-      return existing.toLowerCase();
-    }
-    const created = crypto.randomUUID();
-    localStorage.setItem(DEVICE_KEY, created);
-    return created;
-  } catch {
-    return crypto.randomUUID();
-  }
 }
 
 function destroySession() {
@@ -65,25 +50,6 @@ function destroySession() {
   link = null;
   currentSession?.destroy();
   currentLink?.destroy();
-}
-
-function storedName() {
-  try {
-    return cleanName(localStorage.getItem(NAME_KEY) || "") || "";
-  } catch {
-    return "";
-  }
-}
-
-function saveName(raw) {
-  const name = cleanName(raw);
-  try {
-    if (name) localStorage.setItem(NAME_KEY, name);
-    else localStorage.removeItem(NAME_KEY);
-  } catch {
-    // Trình duyệt có thể chặn bộ nhớ. Tên vẫn dùng được trong lượt này.
-  }
-  return name || "";
 }
 
 function homePath() {
@@ -103,26 +69,26 @@ function goHome(error = "", draft = {}) {
 
 function showEntry(error, busy = false, draft = {}) {
   syncShellNav();
-  const name = draft.name ?? storedName();
+  const name = draft.name ?? userName();
   const roomCode = codeFromLocation();
   showHome(root, {
     error,
     busy,
     name,
     code: draft.code || "",
-    requireName: !busy && !cleanName(name),
-    nameButton: roomCode ? "Vào phòng" : "Xong",
+    requireName: Boolean(roomCode) && !busy && !cleanName(name),
+    nameButton: "Vào phòng",
     onName: (value) => {
-      const kept = saveName(value);
+      const kept = setUserName(value);
       if (!kept) {
-        showEntry("Tên cần từ 1 đến 16 ký tự.");
+        showEntry(invalidNameMessage());
         return;
       }
       const code = codeFromLocation();
       if (code) startGuest(kept, code);
       else showEntry("");
     },
-    onRemember: (value) => saveName(value),
+    onRemember: (value) => setUserName(value),
     onCreate: (value) => startHost(value),
     onJoin: (value, code) => startGuest(value, code),
   });
@@ -131,7 +97,7 @@ function showEntry(error, busy = false, draft = {}) {
 function boot() {
   syncShellNav();
   const code = codeFromLocation();
-  const name = storedName();
+  const name = userName();
   if (code && name) {
     startGuest(name, code);
     return;
@@ -163,13 +129,13 @@ function mountTable(code) {
 
 async function startHost(rawName) {
   const token = ++attempt;
-  const name = saveName(rawName);
+  const name = setUserName(rawName);
   if (!name) {
-    showEntry("Tên cần từ 1 đến 16 ký tự.", false, { name: rawName });
+    showEntry(invalidNameMessage(), false, { name: rawName });
     return;
   }
   showEntry("", true, { name });
-  const me = { id: playerId(), name };
+  const me = { id: newPlayerId(), name };
   const bridge = { send() {} };
   let hostLink = null;
   let lastError = null;
@@ -210,18 +176,18 @@ async function startHost(rawName) {
 
 async function startGuest(rawName, rawCode) {
   const token = ++attempt;
-  const name = saveName(rawName);
-  const code = rawCode.trim().toLowerCase();
+  const name = setUserName(rawName);
+  const code = normalizeRoomCode(rawCode);
   if (!name) {
-    showEntry("Tên cần từ 1 đến 16 ký tự.", false, { name: rawName, code });
+    showEntry(invalidNameMessage(), false, { name: rawName, code: rawCode });
     return;
   }
-  if (!CODE_PATTERN.test(code)) {
+  if (!isRoomCode(code)) {
     goHome("Mã phòng gồm 5 ký tự.", { name });
     return;
   }
   showEntry("", true, { name, code });
-  const me = { id: playerId(), name };
+  const me = { id: newPlayerId(), name };
   const render = mountTable(code);
   session = createGuestSession({
     myId: me.id,
@@ -242,7 +208,7 @@ async function startGuest(rawName, rawCode) {
       link = null;
       return;
     }
-    link.send({ type: "join", id: me.id, name, device: deviceId() });
+    link.send({ type: "join", id: me.id, name, device: userId() });
     enterRoomUrl(code);
     syncShellNav();
     session.render();

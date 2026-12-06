@@ -36,24 +36,6 @@ function handCards(table, myCards, peeked) {
   return table;
 }
 
-function resultPopup(room) {
-  if (room.phase !== "result" || !room.result) return null;
-  const solo = room.result.topIds.length === 1;
-  const names = room.result.topIds
-    .map((id) => room.seats.find((seat) => seat.id === id)?.name)
-    .filter(Boolean);
-  const winner = solo ? room.seats.find((seat) => seat.id === room.result.topIds[0]) : null;
-  const winnerCards = winner ? tableCards(cardState(room, winner, "", false, null), room, winner) : [];
-  return {
-    handId: room.handId,
-    draw: !solo,
-    baCao: Boolean(room.result.baCao),
-    names,
-    label: room.result.baCao ? "Ba cào" : handLabel(winnerCards, room.result.best),
-    cards: winnerCards,
-  };
-}
-
 export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, notice }) {
   const me = room.seats.find((seat) => seat.id === myId);
   const inHand = Boolean(me?.inHand);
@@ -104,6 +86,7 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
 
   return {
     phase: room.phase,
+    handId: room.handId,
     isHost,
     count: room.seats.length,
     seats,
@@ -115,7 +98,6 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
     notice: notice || "",
     canReorder: isHost && (room.phase === "lobby" || room.phase === "result"),
     shuffling: room.phase === "shuffling",
-    resultPopup: resultPopup(room),
     history: [...(room.history || [])].reverse(),
   };
 }

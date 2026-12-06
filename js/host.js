@@ -1,5 +1,6 @@
 import { judgeHands, scoreHand } from "./cards.js";
 import { createDeckBox } from "./deck-box.js";
+import { parseWire } from "./messages.js";
 import {
   addSeat,
   allFlipped,
@@ -7,7 +8,6 @@ import {
   allReplay,
   beginRound,
   cancelRound,
-  cleanName,
   createRoom,
   dealOrder,
   dealTo,
@@ -18,15 +18,16 @@ import {
   moveSeat,
   removeSeat,
 } from "./round.js";
+import { cleanId, cleanName } from "./user.js";
 import { toVisible } from "./visible.js";
 
-const DEAL_MS = 600;
-const SHUFFLE_MS = 1000;
+/** Khớp CSS xào: flash nhẹ + lắc một nhịp rồi về chỗ cũ, rồi mới chia. */
+const SHUFFLE_MS = 800;
 
-function cleanDevice(value) {
-  if (typeof value !== "string") return "";
-  const device = value.trim().toLowerCase();
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(device) ? device : "";
+/** 2 người → 0,7s/lá; mỗi người thêm −0,1s; tối thiểu 0,3s. */
+function dealMsForCount(count) {
+  const players = Math.min(8, Math.max(2, count));
+  return Math.round(Math.max(0.3, 0.7 - (players - 2) * 0.1) * 1000);
 }
 
 function closeAfterSend(conn) {
@@ -123,12 +124,13 @@ export function createHostSession({ me, send, onChange }) {
     }
     await wait(SHUFFLE_MS);
     if (token !== handToken) return;
+    const dealMs = dealMsForCount(order.length);
     const steps = [];
     for (let round = 0; round < 3; round += 1) {
       for (const id of order) steps.push(id);
     }
     for (const id of steps) {
-      await wait(DEAL_MS);
+      await wait(dealMs);
       if (token !== handToken) return;
       room = dealTo(room, id);
       publish("deal");
@@ -178,16 +180,46 @@ export function createHostSession({ me, send, onChange }) {
     publish("result");
   }
 
+  function applyPeek(nextPeek) {
+    if (nextPeek === "all") peeked = [true, true, true];
+    else peeked = peeked.map((open, i) => open || i === nextPeek);
+  }
+
+  async function openOwnCards(nextPeek) {
+    if (room.phase !== "play" || lookPending || !box) return;
+    if (peeked.every(Boolean)) return;
+    const seat = room.seats.find((item) => item.id === me.id);
+    if (!seat?.inHand) return;
+    if (myCards) {
+      applyPeek(nextPeek);
+      notice = "";
+      render();
+      return;
+    }
+    lookPending = true;
+    render();
+    try {
+      myCards = await box.cardsFor(me.id);
+      if (nextPeek === "all") peeked = [true, true, true];
+      else peeked = [false, false, false].map((_, i) => i === nextPeek);
+      notice = "";
+    } catch {
+      notice = "Chưa mở được bài. Bấm Xem bài lại.";
+    }
+    lookPending = false;
+    render();
+  }
+
   return {
     render,
     acceptConnection() {},
     onData(conn, raw) {
-      const message = typeof raw === "string" ? JSON.parse(raw) : raw;
-      if (!message || typeof message !== "object" || conn.kicked) return;
+      const message = parseWire(raw);
+      if (!message || conn.kicked) return;
       if (message.type === "join") {
         const name = cleanName(message.name);
         const id = typeof message.id === "string" ? message.id : "";
-        const device = cleanDevice(message.device);
+        const device = cleanId(message.device);
         if (!name || !id || id === me.id) {
           send(conn, { type: "error", reason: "name" });
           conn.close();
@@ -253,51 +285,12 @@ export function createHostSession({ me, send, onChange }) {
       if (allReady(room) || allReplay(room)) beginHand();
     },
     async look() {
-      if (room.phase !== "play" || lookPending || !box) return;
-      if (peeked.every(Boolean)) return;
-      const seat = room.seats.find((item) => item.id === me.id);
-      if (!seat?.inHand) return;
-      if (myCards) {
-        peeked = [true, true, true];
-        notice = "";
-        render();
-        return;
-      }
-      lookPending = true;
-      render();
-      try {
-        myCards = await box.cardsFor(me.id);
-        peeked = [true, true, true];
-        notice = "";
-      } catch {
-        notice = "Chưa mở được bài. Bấm Xem bài lại.";
-      }
-      lookPending = false;
-      render();
+      await openOwnCards("all");
     },
     async peek(index) {
-      if (room.phase !== "play" || lookPending || !box) return;
       if (!Number.isInteger(index) || index < 0 || index > 2) return;
       if (peeked[index]) return;
-      const seat = room.seats.find((item) => item.id === me.id);
-      if (!seat?.inHand) return;
-      if (myCards) {
-        peeked = peeked.map((open, i) => open || i === index);
-        notice = "";
-        render();
-        return;
-      }
-      lookPending = true;
-      render();
-      try {
-        myCards = await box.cardsFor(me.id);
-        peeked = [false, false, false].map((_, i) => i === index);
-        notice = "";
-      } catch {
-        notice = "Chưa mở được bài. Bấm Xem bài lại.";
-      }
-      lookPending = false;
-      render();
+      await openOwnCards(index);
     },
     flip() {
       reveal(me.id);

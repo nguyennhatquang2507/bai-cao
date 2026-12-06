@@ -3,9 +3,10 @@ name: bai-cao
 description: >-
   Implements or changes Bài Cào game rules and table flow: nút scoring, ba cào
   (three face cards J/Q/K), private peek vs public flip, host/guest sessions,
-  visible model, and DOMAIN.md sync. Use when editing cards.js, round.js,
-  host.js, guest.js, visible.js, view-table.js, deal/look/peek/flip/result, or
-  win/draw/loss display.
+  win/draw points (Thắng), visible model, and DOMAIN.md sync. Use when editing
+  cards.js, round.js, host.js, guest.js, visible.js, view-table.js,
+  deal/look/peek/flip/result, or win/draw/loss display. Not for shell/user
+  profile/home entry — use skill vo-game-shell.
 ---
 
 # Bài Cào — luật và luồng bàn
@@ -13,11 +14,12 @@ description: >-
 ## Khi nào dùng
 
 - Đổi luật thắng (nút, ba cào), nhãn **Ba cào** / **Bù** / `N nút`
+- Sửa điểm **Thắng** (thắng/hòa +1), chỗ hiện điểm trên ô / popup chi tiết
 - Sửa **Xem bài** (peek riêng) vs **Lật bài** (công bố cả phòng)
 - Sửa chia bài, sẵn sàng, kết quả, lịch sử, ô bàn
 - Sửa `js/cards.js`, `round.js`, `host.js`, `guest.js`, `visible.js`, `view-table.js`
 
-Vỏ nút/header/footer → skill `vo-game-shell`. Đọc `DOMAIN.md` trước mọi thay đổi người chơi thấy.
+Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. Đọc `DOMAIN.md` trước mọi thay đổi người chơi thấy.
 
 ## Nguyên tắc
 
@@ -29,6 +31,8 @@ Vỏ nút/header/footer → skill `vo-game-shell`. Đọc `DOMAIN.md` trước m
 
 - Nút = tổng `value` 3 lá mod 10. 9 cao, 0 = **Bù**.
 - **Ba cào**: cả 3 lá rank ∈ {J, Q, K}, tổ hợp bất kỳ. Thắng không so nút. Nhiều người ba cào → họ hòa, còn lại thua. Không ai ba cào mới so nút.
+- **Thắng** (điểm trong `stats.wins`): hiệp `win` hoặc `draw` đều +1 (`finishHand` trong `round.js`). Người thua không cộng.
+- Ô bàn chỉ hiện tên (không ghi **Thắng: N**). Popup chi tiết ô hiện **Thắng: N**; nếu là chủ phòng thì có vương miện cạnh tên như trên ô.
 - Vẫn chờ mọi người lật xong rồi mới xử kết quả.
 - Không sáp, không liêng. Chất không phân thắng thua.
 
@@ -37,11 +41,12 @@ Vỏ nút/header/footer → skill `vo-game-shell`. Đọc `DOMAIN.md` trước m
 | File | Việc |
 |------|------|
 | `js/cards.js` | `scoreHand`, `isBaCao`, `handLabel`, `judgeHands` |
-| `js/round.js` | phòng, chia, flip, `finishHand` + lịch sử/`result.baCao` |
-| `js/host.js` | chủ phòng, deck box, `look` / `peek` / `flip`, gọi `judgeHands` |
+| `js/round.js` | phòng, chia, flip, `finishHand` (+ điểm thắng/hòa) + lịch sử/`result.baCao` |
+| `js/host.js` | chủ phòng, deck box, `look` / `peek` / `flip`, gọi `judgeHands`; tốc độ chia theo số người (`dealMsForCount`); tên join qua `cleanName` từ `user.js` |
 | `js/guest.js` | khách; `peeked` + `pendingPeek`; nhận `your-cards` |
-| `js/visible.js` | model bàn: `peeked`, `canPeek`, `label`, action look→flip |
-| `js/view-table.js` | hàng lớn bấm từng lá, hiệu ứng peek, hiện `label` |
+| `js/visible.js` | model bàn: `peeked`, `canPeek`, `label`, `wins`, action look→flip |
+| `js/view-table.js` | hàng lớn bấm từng lá, hiệu ứng peek, ô bàn, popup chi tiết / kết quả / lịch sử |
+| `css/table.css` | ô bàn, bộ bài giữa (`is-shuffling`: flash nhẹ + lắc một nhịp ~0,8s; `SHUFFLE_MS` host khớp rồi mới chia) |
 
 ## Xem bài (private)
 
@@ -56,11 +61,15 @@ Vỏ nút/header/footer → skill `vo-game-shell`. Đọc `DOMAIN.md` trước m
 
 - `flip` chỉ báo lật; mặt lá do host công bố trong `revealed`.
 - Khi `allFlipped`: `judgeHands(hands)` rồi `finishHand`.
-- UI kết quả / ô / lịch sử / popup dùng `handLabel` (hoặc `seat.label` / `popup.label`), không hard-code chỉ số nút.
+- `finishHand`: `wins += 1` nếu `outcome === "win" || outcome === "draw"`.
+- UI kết quả / ô / lịch sử dùng `handLabel` (hoặc `seat.label`), không hard-code chỉ số nút.
+- Không popup người chiến thắng. Ô thắng/hòa dùng `is-win` + `is-win-glow` (flash neon 2 lần chậm rồi giữ sáng, lần đầu mỗi hiệp).
 
 ## Kiểm tra nhanh sau khi sửa luật
 
 - JQK / JJK / KKK… → **Ba cào**, thắng (hoặc hòa nếu nhiều người ba cào)
 - Không ba cào → so nút như cũ; 0 hiện **Bù**
+- Hai người hòa nút (hoặc cùng ba cào) → mỗi người **Thắng** +1 trong popup chi tiết
+- Ô bàn không còn dòng **Thắng: N**; bấm ô vẫn thấy điểm
 - Bấm từng lá lớn chỉ mình thấy; Lật bài mới ngửa trên bàn chung
 - `DOMAIN.md` khớp hành vi mới

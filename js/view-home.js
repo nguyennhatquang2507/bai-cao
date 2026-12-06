@@ -1,3 +1,6 @@
+import { isRoomCode } from "./net.js";
+import { isValidName, NAME_MAX_LENGTH } from "./user.js";
+
 function field(labelText, input) {
   const label = document.createElement("label");
   label.textContent = labelText;
@@ -5,19 +8,22 @@ function field(labelText, input) {
   return label;
 }
 
+function fillList(list, lines) {
+  for (const line of lines) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    list.append(item);
+  }
+}
+
 export function showHome(root, { error, busy, name, code, requireName, nameButton, onName, onRemember, onCreate, onJoin }) {
   root.replaceChildren();
   const screen = document.createElement("section");
   screen.className = "home";
 
-  const lede = document.createElement("p");
-  lede.className = "lede";
-  lede.textContent = "Bộ bài 3 lá trên trình duyệt. Không tiền, không tài khoản. Tối đa 8 người.";
-  screen.append(lede);
-
   const nameInput = document.createElement("input");
   nameInput.value = name || "";
-  nameInput.maxLength = 16;
+  nameInput.maxLength = NAME_MAX_LENGTH;
   nameInput.autocomplete = "nickname";
   nameInput.placeholder = "Tên của bạn";
 
@@ -32,7 +38,7 @@ export function showHome(root, { error, busy, name, code, requireName, nameButto
     popupForm.className = "sheet";
     const asked = document.createElement("input");
     asked.value = name || "";
-    asked.maxLength = 16;
+    asked.maxLength = NAME_MAX_LENGTH;
     asked.autocomplete = "nickname";
     asked.placeholder = "Tên của bạn";
     const save = document.createElement("button");
@@ -46,7 +52,7 @@ export function showHome(root, { error, busy, name, code, requireName, nameButto
       popupForm.append(note);
     }
     const syncAsked = () => {
-      save.disabled = asked.value.trim() === "";
+      save.disabled = !isValidName(asked.value);
     };
     asked.addEventListener("input", syncAsked);
     syncAsked();
@@ -61,95 +67,117 @@ export function showHome(root, { error, busy, name, code, requireName, nameButto
   }
 
   if (!requireName) {
-    if (error && !code) {
-      const note = document.createElement("p");
-      note.className = "home-error";
-      note.textContent = error;
-      namePanel.append(note);
-    }
-    const actions = document.createElement("div");
-    actions.className = "home-actions";
-    const create = document.createElement("button");
-    create.type = "submit";
-    create.textContent = busy && !code ? "Đang tạo phòng..." : "Tạo phòng";
-    const have = document.createElement("button");
-    have.type = "button";
-    have.textContent = "Đã có phòng";
-    actions.append(create, have);
-    namePanel.append(actions);
+    let joining = Boolean(code);
 
-    const popup = document.createElement("div");
-    popup.className = "overlay";
-    popup.hidden = true;
-    const popupForm = document.createElement("form");
-    popupForm.className = "sheet";
     const codeInput = document.createElement("input");
     codeInput.value = code || "";
     codeInput.maxLength = 5;
     codeInput.autocapitalize = "none";
     codeInput.autocomplete = "off";
     codeInput.placeholder = "Mã 5 ký tự";
-    const join = document.createElement("button");
-    join.type = "submit";
-    join.textContent = "Vào phòng";
-    popupForm.append(field("Mã phòng", codeInput), join);
-    if (error && code) {
+    const codeField = field("Mã phòng", codeInput);
+    codeField.hidden = !joining;
+    namePanel.append(codeField);
+
+    if (error) {
       const note = document.createElement("p");
       note.className = "home-error";
       note.textContent = error;
-      popupForm.append(note);
+      namePanel.append(note);
     }
-    popup.append(popupForm);
-    screen.append(popup);
 
-    const syncName = () => {
-      const missing = nameInput.value.trim() === "";
-      create.disabled = busy || missing;
-      have.disabled = busy || missing;
+    const actions = document.createElement("div");
+    actions.className = "home-actions";
+    const create = document.createElement("button");
+    create.type = "button";
+    create.textContent = busy && !code ? "Đang tạo phòng..." : "Tạo phòng";
+    const join = document.createElement("button");
+    join.type = "button";
+    join.textContent = joining ? "Vào phòng" : "Đã có phòng";
+    actions.append(create, join);
+    namePanel.append(actions);
+
+    const sync = () => {
+      const okName = isValidName(nameInput.value);
+      create.disabled = busy || !okName;
+      if (joining) {
+        join.disabled = busy || !okName || !isRoomCode(codeInput.value);
+      } else {
+        join.disabled = busy;
+      }
     };
-    const syncCode = () => {
-      join.disabled = busy || codeInput.value.trim() === "";
+
+    const enterJoinMode = () => {
+      joining = true;
+      codeField.hidden = false;
+      join.textContent = "Vào phòng";
+      sync();
+      codeInput.focus();
     };
-    nameInput.addEventListener("input", syncName);
-    codeInput.addEventListener("input", syncCode);
-    syncName();
-    syncCode();
-    namePanel.addEventListener("submit", (event) => {
-      event.preventDefault();
+
+    nameInput.addEventListener("input", sync);
+    codeInput.addEventListener("input", sync);
+    sync();
+
+    create.addEventListener("click", () => {
       if (!create.disabled) onCreate(nameInput.value);
     });
-    have.addEventListener("click", () => {
-      popup.hidden = false;
-      codeInput.focus();
-    });
-    popup.addEventListener("click", () => {
-      popup.hidden = true;
-    });
-    popupForm.addEventListener("click", (event) => event.stopPropagation());
-    popupForm.addEventListener("submit", (event) => {
-      event.preventDefault();
+    join.addEventListener("click", () => {
+      if (!joining) {
+        enterJoinMode();
+        return;
+      }
       if (!join.disabled) onJoin(nameInput.value, codeInput.value);
     });
+    namePanel.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (joining) {
+        if (!join.disabled) onJoin(nameInput.value, codeInput.value);
+        return;
+      }
+      if (!create.disabled) onCreate(nameInput.value);
+    });
+
     if (busy && code) {
       const wait = document.createElement("p");
       wait.className = "hint";
       wait.textContent = "Đang vào...";
       namePanel.append(wait);
     }
-    if (error && code) popup.hidden = false;
   }
 
   screen.append(namePanel);
-  const foot = document.createElement("p");
-  foot.className = "hint";
-  foot.textContent = "Chủ phòng giữ màn hình mở. Bạn bè mở địa chỉ phòng hoặc nhập mã.";
-  screen.append(foot);
+
+  const guide = document.createElement("section");
+  guide.className = "home-guide";
+  const howTitle = document.createElement("h2");
+  howTitle.textContent = "Cách chơi";
+  const how = document.createElement("ol");
+  fillList(how, [
+    "Tạo phòng rồi gửi link địa chỉ phòng, hoặc bấm mã phòng để copy rồi gửi bạn bè.",
+    "Bạn bè mở link hoặc chọn Đã có phòng, nhập mã, rồi Vào phòng.",
+    "Mọi người bấm Sẵn sàng. Chủ phòng bấm Chia bài.",
+    "Mỗi người 3 lá úp. Xem bài chỉ mở trên máy mình.",
+    "Lật bài thì cả phòng thấy. Ai cao nhất thắng; hòa thì mỗi người hòa +1.",
+  ]);
+  const ruleTitle = document.createElement("h2");
+  ruleTitle.textContent = "Luật";
+  const rules = document.createElement("ul");
+  fillList(rules, [
+    "Nút = tổng 3 lá chia 10 lấy dư. 9 cao nhất, 0 là Bù.",
+    "A = 1; 2–9 đúng số; 10/J/Q/K = 0.",
+    "Ba cào (3 lá J/Q/K bất kỳ) thắng ngay, không so nút.",
+    "2–8 người. Chủ phòng giữ tab mở.",
+  ]);
+  guide.append(howTitle, how, ruleTitle, rules);
+  screen.append(guide);
+
   root.append(screen);
   nameInput.addEventListener("input", () => onRemember?.(nameInput.value));
   if (requireName) {
     screen.querySelector(".overlay input")?.focus();
-  } else if (error && code) {
-    screen.querySelector(".sheet input")?.focus();
+  } else if (code) {
+    screen.querySelector('input[placeholder="Mã 5 ký tự"]')?.focus();
   } else {
     nameInput.focus();
   }

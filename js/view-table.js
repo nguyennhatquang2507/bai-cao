@@ -9,11 +9,22 @@ const ACTION = {
   flip: "Lật bài",
   replay: "Sẵn sàng",
 };
-const OUTCOME = { win: "Thắng", draw: "Hòa", loss: "Thua" };
-
 function playerLabel(player) {
   return handLabel(player.cards, player.score);
 }
+
+function hostCrown(className = "seat-crown") {
+  const crown = document.createElement("span");
+  crown.className = className;
+  crown.setAttribute("aria-hidden", "true");
+  crown.innerHTML = `<svg viewBox="0 0 24 16" width="14" height="10" aria-hidden="true"><path fill="currentColor" d="M2 14h20l-1.5-8-4.5 4L12 2 8 10 3.5 6 2 14zm1.2 1.5h17.6V16H3.2z"/></svg>`;
+  return crown;
+}
+
+function historyLine(entry, handNumber) {
+  return entry.draw ? `${handNumber} · Hòa` : `${handNumber} · ${entry.winnerName} thắng`;
+}
+
 const PLACES = [1, 2, 3, 8, 4, 7, 6, 5];
 const MOVE = {
   1: [{ dir: "down", label: "Xuống", step: -1 }, { dir: "right", label: "Sang phải", step: 1 }],
@@ -73,8 +84,7 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
   let overlayMode = null;
   let kickId = null;
   let kickGuard = 0;
-  let resultHandId = null;
-  let resultTimer = null;
+  let winGlowHandId = null;
   let prevPeeked = [false, false, false];
 
   const screen = document.createElement("section");
@@ -138,7 +148,6 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     detailId = null;
     kickId = null;
     sheet.classList.remove("is-history");
-    clearTimeout(resultTimer);
   }
 
   function showSheet() {
@@ -185,7 +194,9 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     sheet.classList.remove("is-history");
     sheet.replaceChildren();
     const title = document.createElement("strong");
-    title.textContent = seat.name;
+    title.className = "detail-name";
+    if (seat.isHostSeat) title.append(hostCrown("detail-crown"));
+    title.append(document.createTextNode(seat.name));
     const wins = document.createElement("p");
     wins.textContent = `Thắng: ${seat.wins}`;
     sheet.append(title, wins);
@@ -196,26 +207,6 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     }
     if (seat.publicCards.length > 0) sheet.append(handRow(seat.publicCards, false, true));
     showSheet();
-  }
-
-  function showResult(popup) {
-    overlayMode = "result";
-    detailId = null;
-    sheet.classList.remove("is-history");
-    sheet.replaceChildren();
-    const label = document.createElement("p");
-    label.textContent = "Người chiến thắng";
-    const title = document.createElement("strong");
-    title.textContent = popup.names.join(", ");
-    const score = document.createElement("p");
-    score.textContent = popup.label;
-    sheet.append(label, title, score);
-    if (!popup.draw && popup.cards.length > 0) sheet.append(handRow(popup.cards, false, true));
-    showSheet();
-    clearTimeout(resultTimer);
-    resultTimer = setTimeout(() => {
-      if (overlayMode === "result") closeOverlay();
-    }, 5000);
   }
 
   moveButton.addEventListener("click", () => {
@@ -248,14 +239,14 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     sheet.classList.add("is-history");
     sheet.replaceChildren();
     const title = document.createElement("strong");
-    title.textContent = entry.draw ? `${handNumber} · Hòa` : `${handNumber} · ${entry.winnerName} thắng`;
+    title.textContent = historyLine(entry, handNumber);
     const list = document.createElement("div");
     list.className = "history-list";
     for (const player of entry.players) {
       const row = document.createElement("article");
       row.className = "history-player";
       const name = document.createElement("strong");
-      name.textContent = `${player.name} · ${playerLabel(player)} · ${OUTCOME[player.outcome]}`;
+      name.textContent = `${player.name} · ${playerLabel(player)}`;
       row.append(name, handRow(player.cards.map((card) => ({ ...card, up: true })), false));
       list.append(row);
     }
@@ -280,7 +271,7 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
       row.className = "history-row";
       const handNumber = model.history.length - index;
       const text = document.createElement("span");
-      text.textContent = item.draw ? `${handNumber} · Hòa` : `${handNumber} · ${item.winnerName} thắng`;
+      text.textContent = historyLine(item, handNumber);
       row.append(text);
       if (!item.draw) row.append(handRow(item.winnerCards.map((card) => ({ ...card, up: true })), false));
       row.addEventListener("click", () => showHistory(item, handNumber));
@@ -325,33 +316,27 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     }
     board.replaceChildren();
     const byPlace = new Map(model.seats.map((seat) => [seat.place, seat]));
+    const glowWins = model.phase === "result" && model.handId !== winGlowHandId;
     for (const place of PLACES) {
       const seat = byPlace.get(place);
       const cell = document.createElement("article");
       const waiting = model.phase === "lobby" || model.phase === "result";
       const readySeat = waiting && seat && ((model.phase === "lobby" && seat.ready) || seat.replayed);
       const resultSeat = waiting && seat && model.phase === "result" && !seat.replayed ? seat.outcome : "";
-      const border = readySeat ? " is-ready" : resultSeat === "win" || resultSeat === "draw" ? " is-win" : "";
+      const isWinner = resultSeat === "win" || resultSeat === "draw";
+      const border = readySeat ? " is-ready" : isWinner ? ` is-win${glowWins ? " is-win-glow" : ""}` : "";
       cell.className = `seat place-${place}${seat?.isMe ? " is-me" : ""}${seat?.isHostSeat ? " is-host" : ""}${border}`;
       if (!seat) {
         cell.classList.add("is-empty");
         board.append(cell);
         continue;
       }
-      if (seat.isHostSeat) {
-        const crown = document.createElement("span");
-        crown.className = "seat-crown";
-        crown.setAttribute("aria-hidden", "true");
-        crown.innerHTML = `<svg viewBox="0 0 24 16" width="14" height="10" aria-hidden="true"><path fill="currentColor" d="M2 14h20l-1.5-8-4.5 4L12 2 8 10 3.5 6 2 14zm1.2 1.5h17.6V16H3.2z"/></svg>`;
-        cell.append(crown);
-      }
+      if (seat.isHostSeat) cell.append(hostCrown());
       const head = document.createElement("div");
       head.className = "seat-head";
       const name = document.createElement("strong");
       name.textContent = seat.name;
-      const mark = document.createElement("span");
-      mark.textContent = `Thắng: ${seat.wins}`;
-      head.append(name, mark);
+      head.append(name);
       const note = document.createElement("p");
       note.className = "meta";
       if (model.phase === "result") {
@@ -406,16 +391,11 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek }
     deckCell.append(deck);
     board.append(deckCell);
 
-    if (model.resultPopup && model.resultPopup.handId !== resultHandId) {
-      resultHandId = model.resultPopup.handId;
-      showResult(model.resultPopup);
-    } else if (!model.resultPopup) {
-      resultHandId = null;
-      if (overlayMode === "result") closeOverlay();
-    }
+    if (model.phase === "result" && glowWins) winGlowHandId = model.handId;
+    if (model.phase !== "result") winGlowHandId = null;
     if (overlayMode === "kick" && kickId && !model.seats.some((item) => item.id === kickId)) closeOverlay();
     if (!reordering && overlayMode === "kick") closeOverlay();
-    if (overlayMode !== "result" && overlayMode !== "kick" && overlayMode !== "history" && detailId) {
+    if (overlayMode !== "kick" && overlayMode !== "history" && detailId) {
       const seat = model.seats.find((item) => item.id === detailId);
       if (seat) fillDetail(seat);
       else closeOverlay();

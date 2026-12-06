@@ -1,3 +1,4 @@
+import { isFresh, parseWire } from "./messages.js";
 import { acceptSnapshot } from "./round.js";
 import { toVisible } from "./visible.js";
 
@@ -35,14 +36,18 @@ export function createGuestSession({ myId, send, onChange }) {
     clearTimeout(lookTimer);
   }
 
+  function applyPeek(nextPeek) {
+    if (nextPeek === "all") peeked = [true, true, true];
+    else peeked = peeked.map((open, i) => open || i === nextPeek);
+  }
+
   function requestCards(nextPeek) {
     if (!room || room.phase !== "play" || lookPending) return;
     if (peeked.every(Boolean)) return;
     const seat = room.seats.find((item) => item.id === myId);
     if (!seat?.inHand) return;
     if (myCards) {
-      if (nextPeek === "all") peeked = [true, true, true];
-      else peeked = peeked.map((open, i) => open || i === nextPeek);
+      applyPeek(nextPeek);
       notice = "";
       render();
       return;
@@ -65,15 +70,15 @@ export function createGuestSession({ myId, send, onChange }) {
   return {
     render,
     onMessage(raw) {
-      const message = typeof raw === "string" ? JSON.parse(raw) : raw;
-      if (!message || typeof message !== "object") return;
+      const message = parseWire(raw);
+      if (!message) return;
       if (message.type === "kick" || message.type === "error") {
         const reason = ["full", "banned", "removed", "name"].includes(message.reason) ? message.reason : "name";
         onChange({ fatal: reason });
         return;
       }
       if (typeof message.seq === "number") {
-        if (message.seq <= lastSeq) return;
+        if (!isFresh(lastSeq, message)) return;
         lastSeq = message.seq;
       }
       if (message.room) {

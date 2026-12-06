@@ -1,5 +1,16 @@
+import { invalidNameMessage } from "./user.js";
+
 export function isFresh(lastSeq, message) {
   return typeof message?.seq === "number" && message.seq > lastSeq;
+}
+
+export function parseWire(raw) {
+  try {
+    const message = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return message && typeof message === "object" ? message : null;
+  } catch {
+    return null;
+  }
 }
 
 export function describeNetError(error) {
@@ -13,7 +24,7 @@ export function describeNetError(error) {
   if (type === "full") return "Phòng đã đủ 8 người.";
   if (type === "banned") return "Bạn đã bị mời ra khỏi phòng này.";
   if (type === "removed") return "Bạn đã được mời ra khỏi phòng.";
-  if (type === "name") return "Tên cần từ 1 đến 16 ký tự.";
+  if (type === "name") return invalidNameMessage();
   if (type === "browser") return "Trình duyệt này không nối được WebRTC.";
   return "Không vào được phòng. Thử lại.";
 }

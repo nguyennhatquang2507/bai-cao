@@ -5,18 +5,21 @@ alwaysApply: true
 
 # DOMAIN.md giữ domain của project
 
-`DOMAIN.md` mô tả bản đang chạy: luật chơi (nút, ba cào), vào phòng, một hiệp (xem bài / lật bài), bàn, mạng, vỏ giao diện người chơi thấy, và những gì cố ý không làm. Không ghi việc chưa làm.
+`DOMAIN.md` mô tả bản đang chạy: luật chơi (nút, ba cào, điểm **Thắng**), vào phòng / trang chủ, hồ sơ user, một hiệp (xem bài / lật bài), bàn, mạng, vỏ giao diện người chơi thấy, và những gì cố ý không làm. Không ghi việc chưa làm.
 
 Khi sửa code mà đổi những điều đó, sửa `DOMAIN.md` trong cùng lượt, trước khi kết thúc. Viết lại cho đúng hành vi mới. Không thêm mục việc sẽ làm.
 
 Đổi tên biến, sửa lỗi không đổi cách chơi, hoặc chỉnh bên trong không đổi thứ người chơi thấy thì để nguyên `DOMAIN.md`.
 
-Đổi thứ người chơi thấy thì phải sửa: nút, màu neon, header/footer, popup, vị trí nút trên ô, chữ trên nút mã phòng, cách thoát phòng, cách xem bài, chữ **Ba cào** / nút / **Bù**, luật thắng thua.
+Đổi thứ người chơi thấy thì phải sửa: nút, màu neon, header/footer, popup, form trang chủ, hướng dẫn cách chơi/luật trên trang chủ, vị trí nút trên ô, chữ trên nút mã phòng, cách thoát phòng, cách xem bài, chữ **Ba cào** / nút / **Bù**, luật thắng thua / cộng điểm, chỗ hiện **Thắng: N**.
 
 Ví dụ phải sửa `DOMAIN.md`:
 
 - Chủ phòng có thêm nút **Sẵn sàng** lúc vào phòng
 - **Xem bài** mở từng lá trên máy mình, khác **Lật bài** show cả phòng
 - Thêm hoặc đổi luật **ba cào** (3 lá J/Q/K bất kỳ)
+- Trang chủ bỏ popup tên / đổi **Đã có phòng** thành ô mã + **Vào phòng**
+- Hòa cũng cộng điểm **Thắng**; ô bàn không còn ghi **Thắng: N** (chỉ popup chi tiết)
+- Đổi độ dài tên, field hồ sơ `game-user` (`id` / `name`, …)
 
 Ví dụ không sửa: đổi cách xào bài bên trong mà người chơi vẫn thấy xào rồi chia như cũ.

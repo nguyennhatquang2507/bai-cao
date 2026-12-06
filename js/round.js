@@ -1,10 +1,3 @@
-export function cleanName(raw) {
-  if (typeof raw !== "string") return null;
-  const name = raw.normalize("NFC").trim().replace(/\s+/g, " ");
-  if ([...name].length < 1 || [...name].length > 16) return null;
-  return name;
-}
-
 function blankStats() {
   return { hands: 0, wins: 0, draws: 0, losses: 0 };
 }
@@ -184,7 +177,7 @@ export function finishHand(room, judged, scores) {
       const outcome = judged.outcomes[seat.id];
       stats[seat.id] = {
         hands: prev.hands + 1,
-        wins: prev.wins + (outcome === "win" ? 1 : 0),
+        wins: prev.wins + (outcome === "win" || outcome === "draw" ? 1 : 0),
         draws: prev.draws + (outcome === "draw" ? 1 : 0),
         losses: prev.losses + (outcome === "loss" ? 1 : 0),
       };

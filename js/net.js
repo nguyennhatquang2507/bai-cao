@@ -1,4 +1,8 @@
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+/** Mã phòng 5 ký tự (URL/UI). Khớp alphabet với `index.html` / `404.html`. */
+export const ROOM_CODE_PATTERN = new RegExp(`^[${ALPHABET}]{5}$`);
+/** Peer id trên PeerJS = prefix + mã phòng. URL/UI chỉ hiện mã 5 ký tự. */
+const PEER_PREFIX = "bai-cao-";
 const ICE = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
@@ -34,6 +38,19 @@ export function makeRoomCode() {
   return Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join("");
 }
 
+export function normalizeRoomCode(value) {
+  const code = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ROOM_CODE_PATTERN.test(code) ? code : "";
+}
+
+export function isRoomCode(value) {
+  return Boolean(normalizeRoomCode(value));
+}
+
+export function peerIdForRoom(roomCode) {
+  return `${PEER_PREFIX}${roomCode}`;
+}
+
 function openPeer(id) {
   const Peer = peerCtor();
   const peer = id ? new Peer(id, peerOptions()) : new Peer(peerOptions());
@@ -59,7 +76,7 @@ function openPeer(id) {
 }
 
 export async function openHost(roomCode, handlers) {
-  const peer = await openPeer(roomCode);
+  const peer = await openPeer(peerIdForRoom(roomCode));
   peer.on("connection", (conn) => {
     conn.on("open", () => handlers.onConnection(conn));
     conn.on("data", (data) => handlers.onData(conn, data));
@@ -83,7 +100,7 @@ export async function openHost(roomCode, handlers) {
 
 export async function openGuest(roomCode, handlers) {
   const peer = await openPeer();
-  const conn = peer.connect(roomCode, { reliable: true });
+  const conn = peer.connect(peerIdForRoom(roomCode), { reliable: true });
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { type: "timeout" })), 12000);
