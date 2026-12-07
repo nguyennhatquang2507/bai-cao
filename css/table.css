@@ -389,52 +389,19 @@ button.history-row:disabled {
   font-size: 0.98rem;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: var(--overlay);
-}
-
-.sheet {
-  display: grid;
-  justify-items: center;
-  gap: 0.45rem;
-  width: min(100%, 18rem);
-  padding: 1rem 1rem 1.1rem;
-  border-radius: 1rem;
-  background: var(--panel);
-  color: var(--ink);
-  text-align: center;
-}
-
-.sheet p {
+.sheet-body p {
   margin: 0;
   color: var(--muted);
 }
 
-.sheet strong {
-  font-size: 1.2rem;
-}
-
-.sheet.is-history {
-  position: relative;
-  width: min(100%, 22rem);
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  justify-items: stretch;
-  text-align: left;
-}
-
 .history-detail-head {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
+  grid-template-columns: 1fr;
+  justify-items: end;
+  align-items: center;
   gap: 0.45rem;
   min-height: 2.1rem;
+  margin-bottom: 0.55rem;
 }
 
 .history-detail-head:has(.history-deck-back) {
@@ -445,11 +412,12 @@ button.history-row:disabled {
 .history-detail-head strong {
   font-size: 1.05rem;
   line-height: 1.35;
+  min-width: 0;
   padding-right: 0.15rem;
 }
 
-.sheet.is-history .history-deck-btn,
-.sheet.is-history .history-deck-back {
+.sheet-frame.is-history .history-deck-btn,
+.sheet-frame.is-history .history-deck-back {
   width: 1.75rem;
   height: 1.75rem;
   min-width: 1.75rem;
@@ -460,15 +428,20 @@ button.history-row:disabled {
   flex: 0 0 auto;
 }
 
-.sheet.is-history .history-deck-btn svg,
-.sheet.is-history .history-deck-back svg {
+.sheet-frame.is-history .history-deck-btn svg,
+.sheet-frame.is-history .history-deck-back svg {
   width: 0.9rem;
   height: 0.9rem;
   display: block;
 }
 
+.sheet-frame:not(.is-history):not(.is-confirm) .sheet-body {
+  justify-items: center;
+  text-align: center;
+}
+
 .history-deck-hint {
-  margin: 0;
+  margin: 0 0 0.55rem;
   color: var(--muted);
   font-size: 0.82rem;
   line-height: 1.4;
@@ -498,27 +471,47 @@ button.history-row:disabled {
   aspect-ratio: 5 / 7;
 }
 
-.sheet.is-history .history-player .mini-cards {
-  width: 5.6rem;
+.sheet-frame.is-history .sheet {
+  justify-items: stretch;
+  text-align: left;
+}
+
+.sheet-frame.is-history .history-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+}
+
+.sheet-frame.is-history .history-player strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.sheet-frame.is-history .history-player .mini-cards {
+  width: 4.5rem;
   flex: 0 0 auto;
 }
 
-.sheet.is-history .card {
+.sheet-frame.is-history .card {
   width: 100%;
   height: auto;
   aspect-ratio: 5 / 7;
 }
 
-.sheet.is-history .history-player strong {
-  font-size: 0.95rem;
-}
-
 .kick-choice {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.45rem;
-  font-size: 0.95rem;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .sheet .kick-choice input {

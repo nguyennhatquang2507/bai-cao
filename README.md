@@ -20,8 +20,8 @@ Một phòng có từ 2 đến 8 người. Trùng tên vẫn vào được.
 2. Khi mọi người đã sẵn sàng, kể cả chủ phòng, nút **Chia bài** của chủ phòng bấm được. Bấm là xào và chia.
 3. Mỗi người 3 lá, chia chậm (ít người chậm hơn, đông thì nhanh hơn), tất cả úp.
 4. **Xem bài** chỉ mở mặt lá trên máy của bạn. Bàn chung vẫn úp.
-5. **Lật bài** thì 3 lá ngửa cho cả phòng.
-6. Người cuối lật xong, bàn tính nút. Ai cao nhất thì thắng. Cùng nút cao nhất thì hòa.
+5. **Khui bài** thì 3 lá ngửa cho cả phòng.
+6. Người cuối khui xong, bàn tính nút. Ai cao nhất thì thắng. Cùng nút cao nhất thì hòa.
 7. Bấm **Sẵn sàng** để giấu bài hiệp vừa rồi và chơi tiếp. Chủ phòng bấm **Chia bài** khi mọi người đã sẵn sàng, kể cả chủ phòng.
 
 Ai rớt mạng giữa hiệp thì hiệp đó hủy, không tính.
@@ -54,7 +54,7 @@ Tám chỗ quanh bộ bài, đánh số theo chiều kim đồng hồ. Người 
 7  6  5
 ```
 
-Ba lá của bạn còn hiện lớn giữa bàn và nút bấm, cho dễ nhìn. Bấm vào một chỗ để xem tên, số hiệp thắng, và những lá người đó đã lật.
+Ba lá của bạn còn hiện lớn giữa bàn và nút bấm, cho dễ nhìn. Bấm vào một chỗ để xem tên, số hiệp thắng, và những lá người đó đã khui.
 
 **Lịch sử** để hiệp gần nhất ở trên. Bấm một dòng thì hiện từng người theo chỗ ngồi, số nút và 3 lá. Nút bộ bài góc phải để xem thứ tự bài đã xào. Bấm ra ngoài để đóng.
 

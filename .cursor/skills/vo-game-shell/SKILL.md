@@ -7,7 +7,7 @@ description: >-
   per-game core.js (peerPrefix), home guide, and copying the shell into a new
   game repo. Use when changing shell UI, shared modules, core.js peerPrefix,
   view-home.js guide, play.sh, cloning/scaffolding a new WebRTC game on GitHub
-  Pages. Not for bài cào scoring, ba cào, or peek/flip — use skill bai-cao.
+  Pages. Not for bài cào dealing, scoring, or flip play — those go in DOMAIN.md then game core.
 ---
 
 # Vỏ game shell
@@ -20,7 +20,7 @@ description: >-
 - Thêm nút/màn hình theo đúng vỏ hiện tại
 - Copy / clone vỏ sang game mới cùng kiểu WebRTC + GitHub Pages
 
-Không dùng skill này để đổi luật bài, xem từng lá, lật bài công khai, hay ba cào — đọc skill `bai-cao` và `DOMAIN.md`.
+Không dùng skill này để đổi luật bài cào (nút, ba cào, xem/khui) — đọc `DOMAIN.md`.
 
 ## Nguyên tắc
 
@@ -76,7 +76,7 @@ Khi user bảo clone / tạo game mới từ bài cào (hoặc copy vỏ):
 - Không popup bắt tên trên `/`.
 - Form (entry): ô tên → checkbox **Đã có phòng** → nút full ngang **Tạo phòng** / **Vào phòng**.
 - Busy: **Đang tạo phòng...** / **Đang vào phòng...**.
-- `/{mã}` chưa tên: popup **Vào phòng**.
+- `/{mã}`: về trang chủ, điền mã (+ tên nếu có); đủ thì vào phòng; thiếu tên → lỗi dưới ô tên **Tên không được để trống.** Không popup bắt tên.
 - Guide trong `view-home.js` — nội dung riêng game.
 
 ## Nút
@@ -99,6 +99,8 @@ button.innerHTML = chevronIcon("left");
 
 ## Popup và bàn phím
 
+`openPopup({ title, body, onClose, sheetClass, mount, allowOutsideClose })` — khung popup dùng chung (title + body + × + bấm ngoài). Export từ `./shared/index.js`.
+
 `bindKeyboardSafeOverlays()` — gọi một lần lúc boot trong `main.js`.
 
 ## Chơi thử
@@ -110,6 +112,6 @@ button.innerHTML = chevronIcon("left");
 ## Kiểm tra nhanh
 
 - Trang chủ `/`: không popup tên; tick **Đã có phòng** nhớ `game-has-room`
-- `/{mã}`: back + confirm thoát; chưa tên thì popup **Vào phòng**
+- `/{mã}`: có tên → vào phòng; chưa tên → trang chủ + mã sẵn + lỗi tên trống
 - Import game chỉ từ `./shared/index.js`
 - Tên lưu `game-user`

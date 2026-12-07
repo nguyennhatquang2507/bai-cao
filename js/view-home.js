@@ -21,7 +21,7 @@ export function showHome(root, options) {
     "Bạn bè mở link hoặc tick Đã có phòng, nhập mã, rồi Vào phòng.",
     "Mọi người bấm Sẵn sàng. Chủ phòng bấm Chia bài.",
     "Mỗi người 3 lá úp. Xem bài chỉ mở trên máy mình.",
-    "Lật bài thì cả phòng thấy. Ai cao nhất thắng; hòa thì mỗi người hòa +1.",
+    "Khui bài thì cả phòng thấy. Ai cao nhất thắng; hòa thì mỗi người hòa +1.",
   ]);
   const ruleTitle = document.createElement("h2");
   ruleTitle.textContent = "Luật";

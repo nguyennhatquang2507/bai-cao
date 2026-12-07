@@ -15,7 +15,7 @@ description: >-
 
 - Đổi luật thắng (nút, ba cào), nhãn **Ba cào** / **Bù** / `N nút`
 - Sửa điểm **Thắng** (thắng/hòa +1), chỗ hiện điểm trên ô / popup chi tiết
-- Sửa **Xem bài** (peek riêng) vs **Lật bài** (công bố cả phòng)
+- Sửa **Xem bài** (peek riêng) vs **Khui bài** (công bố cả phòng)
 - Sửa chia bài, sẵn sàng, kết quả, lịch sử, ô bàn
 - Sửa `js/cards.js`, `round.js`, `host.js`, `guest.js`, `visible.js`, `view-table.js`
 
@@ -25,7 +25,7 @@ Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. 
 
 1. Cập nhật `DOMAIN.md` cùng lượt nếu đổi luật hoặc UI bàn.
 2. Không unit test, không tự commit/push. Việc chưa rõ thì hỏi lại.
-3. **Xem bài ≠ Lật bài.** Xem chỉ hàng lớn máy mình; bàn chung vẫn úp cho đến Lật bài.
+3. **Xem bài ≠ Khui bài.** Xem chỉ hàng lớn máy mình; bàn chung vẫn úp cho đến Khui bài.
 
 ## Luật đang chạy (tóm tắt)
 
@@ -33,7 +33,7 @@ Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. 
 - **Ba cào**: cả 3 lá rank ∈ {J, Q, K}, tổ hợp bất kỳ. Thắng không so nút. Nhiều người ba cào → họ hòa, còn lại thua. Không ai ba cào mới so nút.
 - **Thắng** (điểm trong `stats.wins`): hiệp `win` hoặc `draw` đều +1 (`finishHand` trong `round.js`). Người thua không cộng.
 - Ô bàn chỉ hiện tên (không ghi **Thắng: N**). Popup chi tiết ô hiện **Thắng: N**; nếu là chủ phòng thì có vương miện cạnh tên như trên ô.
-- Vẫn chờ mọi người lật xong rồi mới xử kết quả.
+- Vẫn chờ mọi người khui xong rồi mới xử kết quả.
 - Không sáp, không liêng. Chất không phân thắng thua.
 
 ## Module chính
@@ -53,12 +53,12 @@ Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. 
 
 - State local: `myCards`, `peeked = [bool, bool, bool]` (host + guest).
 - `peek(i)`: lấy bài nếu chưa có, mở đúng lá `i`.
-- `look()`: mở cả 3. Đủ 3 → action **Lật bài** (nút Xem bài không còn).
+- `look()`: mở cả 3. Đủ 3 → action **Khui bài** (nút Xem bài không còn).
 - `toVisible`: hàng lớn `up` theo `peeked`; `canPeek` khi chưa đủ 3 và không `lookPending`.
 - View: lá úp lớn `is-peekable` → `onPeek(index)`; vừa mở thêm `is-peeking` (CSS flip).
 - Khách: lần đầu peek/look mới `send({ type: "look" })`; lần sau chỉ cập nhật `peeked`.
 
-## Lật bài và kết quả
+## Khui bài và kết quả
 
 - `flip` chỉ báo lật; mặt lá do host công bố trong `revealed`.
 - Khi `allFlipped`: `judgeHands(hands)` rồi `finishHand`.
@@ -72,5 +72,5 @@ Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. 
 - Không ba cào → so nút như cũ; 0 hiện **Bù**
 - Hai người hòa nút (hoặc cùng ba cào) → mỗi người **Thắng** +1 trong popup chi tiết
 - Ô bàn không còn dòng **Thắng: N**; bấm ô vẫn thấy điểm
-- Bấm từng lá lớn chỉ mình thấy; Lật bài mới ngửa trên bàn chung
+- Bấm từng lá lớn chỉ mình thấy; Khui bài mới ngửa trên bàn chung
 - `DOMAIN.md` khớp hành vi mới

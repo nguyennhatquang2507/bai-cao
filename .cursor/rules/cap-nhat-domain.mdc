@@ -5,7 +5,7 @@ alwaysApply: true
 
 # DOMAIN.md giữ domain của project
 
-`DOMAIN.md` mô tả bản đang chạy: luật chơi (nút, ba cào, điểm **Thắng**), vào phòng / trang chủ, hồ sơ user, một hiệp (xem bài / lật bài), bàn, mạng, vỏ giao diện người chơi thấy, và những gì cố ý không làm. Không ghi việc chưa làm.
+`DOMAIN.md` mô tả bản đang chạy: luật chơi (nút, ba cào, điểm **Thắng**), vào phòng / trang chủ, hồ sơ user, một hiệp (xem bài / khui bài), bàn, mạng, vỏ giao diện người chơi thấy, và những gì cố ý không làm. Không ghi việc chưa làm.
 
 Khi sửa code mà đổi những điều đó, sửa `DOMAIN.md` trong cùng lượt, trước khi kết thúc. Viết lại cho đúng hành vi mới. Không thêm mục việc sẽ làm.
 
@@ -16,7 +16,7 @@ Khi sửa code mà đổi những điều đó, sửa `DOMAIN.md` trong cùng l�
 Ví dụ phải sửa `DOMAIN.md`:
 
 - Chủ phòng có thêm nút **Sẵn sàng** lúc vào phòng
-- **Xem bài** mở từng lá trên máy mình, khác **Lật bài** show cả phòng
+- **Xem bài** mở từng lá trên máy mình, khác **Khui bài** show cả phòng
 - Thêm hoặc đổi luật **ba cào** (3 lá J/Q/K bất kỳ)
 - Trang chủ bỏ popup tên / đổi **Đã có phòng** thành checkbox + ô mã + **Vào phòng**
 - Hòa cũng cộng điểm **Thắng**; ô bàn không còn ghi **Thắng: N** (chỉ popup chi tiết)

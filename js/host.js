@@ -174,7 +174,7 @@ export function createHostSession({ me, send, onChange }) {
     try {
       cards = await box.cardsFor(id);
     } catch {
-      notice = "Không lật được bài. Bấm Lật bài lại.";
+      notice = "Không khui được bài. Bấm Khui bài lại.";
       render();
       return;
     }
