@@ -10,6 +10,7 @@ import {
   createRoom,
   dealOrder,
   dealTo,
+  DEAL_FLIGHT_MS,
   finishHand,
   markFlipped,
   markReady,
@@ -149,6 +150,7 @@ export function createHostSession({ me, send, onChange }) {
       room = dealTo(room, id);
       publish("deal");
     }
+    await wait(DEAL_FLIGHT_MS);
     if (token !== handToken) return;
     room = { ...room, phase: "play", pulseSeatId: null };
     publish("seats");
@@ -213,14 +215,17 @@ export function createHostSession({ me, send, onChange }) {
       return;
     }
     lookPending = true;
+    const currentBox = box;
     render();
     try {
-      myCards = await box.cardsFor(me.id);
-      if (nextPeek === "all") peeked = [true, true, true];
-      else peeked = [false, false, false].map((_, i) => i === nextPeek);
+      const cards = await currentBox.cardsFor(me.id);
+      if (currentBox !== box || room.phase !== "play") return;
+      myCards = cards;
+      applyPeek(nextPeek);
       notice = "";
     } catch {
-      notice = "Chưa mở được bài. Bấm Xem bài lại.";
+      if (currentBox !== box || room.phase !== "play") return;
+      notice = "Chưa mở được bài. Thử lật lá lại.";
     }
     lookPending = false;
     render();
@@ -291,17 +296,14 @@ export function createHostSession({ me, send, onChange }) {
       if (active) cancelHand();
       else publish("seats");
     },
-    ready() {
-      const next = markReady(room, me.id);
-      if (next === room) return;
-      room = next;
-      publish("ready");
-    },
     deal() {
       if (allReady(room) || allReplay(room)) beginHand();
     },
     async look() {
       await openOwnCards("all");
+    },
+    prepareHand() {
+      if (!myCards) void openOwnCards(null);
     },
     async peek(index) {
       if (!Number.isInteger(index) || index < 0 || index > 2) return;
@@ -310,12 +312,6 @@ export function createHostSession({ me, send, onChange }) {
     },
     flip() {
       reveal(me.id);
-    },
-    replay() {
-      const next = markReplay(room, me.id);
-      if (next === room) return;
-      room = next;
-      publish("replay");
     },
     move(id, direction) {
       const next = moveSeat(room, id, direction);

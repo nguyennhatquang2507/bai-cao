@@ -73,7 +73,7 @@ export function createGuestSession({ myId, send, onChange }) {
       if (myCards) return;
       lookPending = false;
       pendingPeek = null;
-      notice = "Chưa nhận được bài. Bấm Xem bài lại.";
+      notice = "Chưa nhận được bài. Thử lật lá lại.";
       render();
     }, 8000);
   }
@@ -122,6 +122,9 @@ export function createGuestSession({ myId, send, onChange }) {
     },
     look() {
       requestCards("all");
+    },
+    prepareHand() {
+      if (!myCards) requestCards(null);
     },
     peek(index) {
       if (!Number.isInteger(index) || index < 0 || index > 2) return;

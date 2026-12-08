@@ -91,6 +91,7 @@ function mountTable(code) {
     onMove: (id, direction) => session?.move(id, direction),
     onKick: (id, ban) => session?.kick?.(id, ban),
     onPeek: (index) => session?.peek?.(index),
+    onPrepareHand: () => session?.prepareHand?.(),
   });
   return (model) => {
     if (model?.fatal) {

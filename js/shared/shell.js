@@ -1,9 +1,12 @@
+import { iconButton, labelButton } from "./button-icon.js";
+
 const HOME_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 2.8 11.2h2.7V21h5.3v-5.6h2.4V21h5.3v-9.8h2.7L12 3z"/></svg>`;
 const CHEVRON_PATH = `<path fill="currentColor" d="M14.7 5.3 8 12l6.7 6.7 1.4-1.4L10.8 12l5.3-5.3-1.4-1.4z"/>`;
 const BACK_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true">${CHEVRON_PATH}</svg>`;
 const CHEVRON_TURN = { left: 0, up: 90, right: 180, down: 270 };
 const TONE = ["white", "green", "red", "yellow"];
 const SHAPE = ["square", "wide"];
+let nextPopupTitleId = 0;
 
 export function chevronIcon(direction) {
   const turn = CHEVRON_TURN[direction] ?? 0;
@@ -43,7 +46,8 @@ export function openPopup({
   allowOutsideClose,
 } = {}) {
   let closed = false;
-  const overlay = document.createElement("div");
+  const opener = document.activeElement;
+  const overlay = document.createElement("dialog");
   overlay.className = "overlay";
   const frame = document.createElement("div");
   frame.className = `sheet-frame has-sheet-close${sheetClass ? ` ${sheetClass}` : ""}`;
@@ -53,11 +57,12 @@ export function openPopup({
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "sheet-close";
-  closeBtn.textContent = "×";
-  closeBtn.setAttribute("aria-label", "Đóng");
+  iconButton(closeBtn, "Đóng", "close");
 
   const titleEl = document.createElement("strong");
   titleEl.className = "sheet-title";
+  titleEl.id = `shared-popup-title-${++nextPopupTitleId}`;
+  overlay.setAttribute("aria-labelledby", titleEl.id);
 
   const bodyEl = document.createElement("div");
   bodyEl.className = "sheet-body";
@@ -66,8 +71,13 @@ export function openPopup({
     close() {
       if (closed) return;
       closed = true;
+      overlay.close();
       overlay.remove();
       onClose?.();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      else if (opener?.dataset.focusKey) {
+        mount.querySelector(`[data-focus-key="${CSS.escape(opener.dataset.focusKey)}"]`)?.focus({ preventScroll: true });
+      }
     },
     setTitle(next) {
       applyPopupTitle(titleEl, next);
@@ -85,6 +95,10 @@ export function openPopup({
     api.close();
   });
   frame.addEventListener("click", (event) => event.stopPropagation());
+  overlay.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    api.close();
+  });
   overlay.addEventListener("click", (event) => {
     if (event.target !== overlay) return;
     if (allowOutsideClose && !allowOutsideClose()) return;
@@ -95,6 +109,8 @@ export function openPopup({
   frame.append(closeBtn, sheet);
   overlay.append(frame);
   mount.append(overlay);
+  overlay.showModal();
+  closeBtn.focus();
   return api;
 }
 
@@ -164,11 +180,11 @@ export function setupShellNav({ onLeave }) {
     actions.className = "shell-confirm-actions";
     const stay = document.createElement("button");
     stay.type = "button";
-    stay.textContent = "Ở lại";
+    labelButton(stay, "Ở lại", "back");
     styleButton(stay, { tone: "green", shape: "wide" });
     const leave = document.createElement("button");
     leave.type = "button";
-    leave.textContent = "Thoát";
+    labelButton(leave, "Thoát", "exit");
     styleButton(leave, { tone: "red", shape: "wide" });
     actions.append(stay, leave);
     stay.addEventListener("click", closeConfirm);
@@ -210,29 +226,36 @@ export function createRoomCluster(code) {
   button.className = "room-code";
   styleButton(button, { tone: "yellow", shape: "wide" });
   const shown = `Mã phòng: ${code.toUpperCase()}`;
-  button.textContent = shown;
+  labelButton(button, shown, "copy");
+  button.setAttribute("aria-label", `Sao chép mã phòng ${code.toUpperCase()}`);
+  const feedback = document.createElement("span");
+  feedback.className = "copy-feedback";
+  feedback.setAttribute("role", "status");
   const hidden = document.createElement("input");
   hidden.className = "copy-field";
   hidden.readOnly = true;
   hidden.tabIndex = -1;
   hidden.setAttribute("aria-hidden", "true");
-  cluster.append(button, hidden);
-  button.addEventListener("click", () => copyRoomCode(button, hidden, code, shown));
+  cluster.append(button, hidden, feedback);
+  button.addEventListener("click", () => copyRoomCode(button, hidden, feedback, code));
   return cluster;
 }
 
-async function copyRoomCode(button, hidden, value, restore) {
+async function copyRoomCode(button, hidden, feedback, value) {
   hidden.value = value;
+  feedback.textContent = "";
+  let copied = false;
   try {
     await navigator.clipboard.writeText(value);
+    copied = true;
   } catch {
-    hidden.select();
-    document.execCommand("copy");
+    try {
+      hidden.select();
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    }
+    button.focus({ preventScroll: true });
   }
-  button.textContent = "Đã copy";
-  button.disabled = true;
-  setTimeout(() => {
-    button.textContent = restore;
-    button.disabled = false;
-  }, 2000);
+  feedback.textContent = copied ? "Đã sao chép mã phòng." : "Chưa sao chép được mã phòng. Bạn có thể nhập mã đang hiện.";
 }

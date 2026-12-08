@@ -1,5 +1,6 @@
 /** Sau khi cả bàn lật xong, khóa nút Sẵn sàng một lúc để tránh bấm nhầm. */
 export const REPLAY_GUARD_MS = 2000;
+export const DEAL_FLIGHT_MS = 270;
 
 function blankStats() {
   return { hands: 0, wins: 0, draws: 0, losses: 0 };
@@ -125,16 +126,16 @@ export function markFlipped(room, id, cards) {
   };
 }
 
-function everyoneFlagged(room, flag) {
-  return room.seats.length >= 2 && room.seats.every((seat) => flag[seat.id]);
+function guestsFlagged(room, flag) {
+  return room.seats.length >= 2 && room.seats.every((seat) => seat.id === room.hostId || flag[seat.id]);
 }
 
 export function allReady(room) {
-  return room.phase === "lobby" && everyoneFlagged(room, room.ready);
+  return room.phase === "lobby" && guestsFlagged(room, room.ready);
 }
 
 export function allReplay(room) {
-  return room.phase === "result" && everyoneFlagged(room, room.replay);
+  return room.phase === "result" && guestsFlagged(room, room.replay);
 }
 
 export function allFlipped(room) {
