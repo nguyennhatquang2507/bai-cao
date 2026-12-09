@@ -42,19 +42,18 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
   const open = Array.isArray(peeked) ? peeked : [false, false, false];
   const allPeeked = Boolean(myCards?.length === 3 && open.every(Boolean));
   let action = null;
-  if (room.phase === "lobby") {
+  if (room.phase === "lobby" && !isHost) {
     action = room.ready[myId] ? "ready-done" : "ready";
   } else if (room.phase === "play" && inHand) {
     if (!allPeeked) action = lookPending ? "look-pending" : "look";
     else if (!room.flipped[myId]) action = "flip";
     else action = "flip-done";
-  } else if (room.phase === "result") {
+  } else if (room.phase === "result" && !isHost) {
     if (room.replay[myId]) action = "replay-done";
     else if (!canMarkReplay(room)) action = "replay-locked";
     else action = "replay";
   }
-  const showDeal = isHost && (room.phase === "lobby" || room.phase === "result");
-  const canDeal = showDeal && (allReady(room) || allReplay(room));
+  const canDeal = isHost && (allReady(room) || allReplay(room));
 
   const seats = room.seats.map((seat) => {
     const looked = seat.id === myId ? Boolean(myCards?.length) : false;
@@ -95,7 +94,6 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
     action,
     peeked: open,
     canPeek: room.phase === "play" && inHand && !allPeeked && !lookPending,
-    showDeal,
     canDeal,
     notice: notice || "",
     canReorder: isHost && (room.phase === "lobby" || room.phase === "result"),

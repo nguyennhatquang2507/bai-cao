@@ -64,7 +64,7 @@
 
 .card.is-large .pip { font-size: 1.8rem; }
 
-.card.is-fresh { animation: arrive 0.35s ease-out; }
+.card.is-fresh { z-index: 3; }
 
 .card.is-peekable {
   cursor: pointer;
@@ -128,17 +128,11 @@
   font-size: 0.9rem;
 }
 
-@keyframes arrive {
-  from { transform: translateY(-10px); opacity: 0.2; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
 @keyframes peek-flip {
   from { transform: rotateY(90deg); }
   to { transform: rotateY(0deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card.is-fresh,
   .card.is-peeking { animation: none; }
 }

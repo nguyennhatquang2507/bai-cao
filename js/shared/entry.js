@@ -85,7 +85,13 @@ export function createEntry({
   codeInput.placeholder = "Mã 5 ký tự";
   const codeField = field("Mã phòng", codeInput);
   codeField.hidden = !joining;
-  namePanel.append(codeField);
+  const codeError = document.createElement("p");
+  codeError.className = "home-error";
+  codeError.id = "room-code-error";
+  codeError.setAttribute("aria-live", "polite");
+  codeError.hidden = true;
+  codeInput.setAttribute("aria-describedby", codeError.id);
+  namePanel.append(codeField, codeError);
 
   if (error) {
     const note = document.createElement("p");
@@ -103,9 +109,14 @@ export function createEntry({
 
   const sync = () => {
     const okName = isValidName(nameInput.value);
+    const okCode = isRoomCode(codeInput.value);
+    const invalidCode = joining && codeInput.value.trim() !== "" && !okCode;
+    codeError.hidden = !invalidCode;
+    codeError.textContent = invalidCode ? "Nhập đúng 5 ký tự trong mã phòng bạn nhận được." : "";
+    codeInput.setAttribute("aria-invalid", String(invalidCode));
     if (joining) {
       action.textContent = busy ? "Đang vào phòng..." : "Vào phòng";
-      action.disabled = busy || !okName || !isRoomCode(codeInput.value);
+      action.disabled = busy || !okName || !okCode;
     } else {
       action.textContent = busy ? "Đang tạo phòng..." : "Tạo phòng";
       action.disabled = busy || !okName;

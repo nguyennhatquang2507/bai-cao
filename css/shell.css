@@ -39,9 +39,11 @@
   --card-face: #fbf7ef;
   --card-ink: #1c1915;
   --card-red: #9d2c2c;
-  --card-edge: #e6d3a4;
-  --card-back-a: #245843;
-  --card-back-b: #1a4333;
+  --card-edge: #f0dfb6;
+  --card-back-a: #21695e;
+  --card-back-b: #358578;
+  --card-back-red-a: #8f3544;
+  --card-back-red-b: #ad4958;
 
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
@@ -105,6 +107,7 @@ body {
 
 .shell-title {
   color: var(--tone-yellow);
+  text-transform: uppercase;
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -164,6 +167,17 @@ button.shell-nav svg {
   padding: 1rem;
   background: color-mix(in srgb, var(--black) 55%, transparent);
 }
+
+dialog.overlay {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+}
+
+dialog.overlay::backdrop { background: transparent; }
 
 .overlay:has(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
   align-items: start;
@@ -378,6 +392,30 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+.button-icon {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+button[data-button-label]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+}
+
+.sheet-close.icon-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
 input:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
@@ -393,9 +431,15 @@ input {
 }
 
 .room-cluster {
-  display: flex;
-  align-items: center;
+  display: grid;
+  justify-items: start;
   min-width: 0;
+}
+
+.copy-feedback {
+  max-width: 11rem;
+  font-size: 0.7rem;
+  color: var(--muted);
 }
 
 button.room-code {

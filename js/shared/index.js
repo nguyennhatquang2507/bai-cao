@@ -25,6 +25,7 @@ export {
 } from "./user.js";
 
 export { createEntry } from "./entry.js";
+export { buttonIcon, iconButton, labelButton } from "./button-icon.js";
 
 export {
   ROOM_CODE_PATTERN,
