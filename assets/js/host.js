@@ -15,12 +15,12 @@ import {
   markFlipped,
   markReady,
   markReplay,
-  moveSeat,
+  moveSeatTo,
   msUntilReplayOpen,
   removeSeat,
-} from "./round.js";
+} from "./round.js?v=20261209-avatar";
 import { cleanId, cleanName, parseWire } from "./shared/index.js";
-import { toVisible } from "./visible.js";
+import { toVisible } from "./visible.js?v=20261209-avatar";
 
 /** Khớp CSS xào: flash nhẹ + lắc một nhịp rồi về chỗ cũ, rồi mới chia. */
 const SHUFFLE_MS = 800;
@@ -313,8 +313,8 @@ export function createHostSession({ me, send, onChange }) {
     flip() {
       reveal(me.id);
     },
-    move(id, direction) {
-      const next = moveSeat(room, id, direction);
+    moveTo(place) {
+      const next = moveSeatTo(room, me.id, place);
       if (next === room) return;
       room = next;
       publish("seats");

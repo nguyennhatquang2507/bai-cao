@@ -1,13 +1,13 @@
 import { handLabel } from "./cards.js";
-import { createPrivateHand } from "./view-private-hand.js";
+import { createPrivateHand } from "./view-private-hand.js?v=20261209-review-actions5";
 import { animateDeal } from "./card-canvas.js";
-import { buttonIcon, chevronIcon, createRoomCluster, iconButton, labelButton, openPopup, styleButton } from "./shared/index.js";
+import { buttonIcon, createRoomCluster, iconButton, labelButton, openPopup, styleButton } from "./shared/index.js";
 
 const SUIT = { spades: "♠", hearts: "♥", diamonds: "♦", clubs: "♣" };
 const ACTION = {
   ready: "Sẵn sàng",
   deal: "Chia bài",
-  look: "Xem bài",
+  look: "Tiếp tục nặn bài",
   flip: "Khui bài",
   replay: "Sẵn sàng",
   "replay-locked": "Sẵn sàng",
@@ -51,17 +51,6 @@ function historyPlayers(entry) {
 }
 
 const PLACES = [1, 2, 3, 8, 4, 7, 6, 5];
-const MOVE = {
-  1: [{ dir: "down", label: "Xuống", step: -1 }, { dir: "right", label: "Sang phải", step: 1 }],
-  2: [{ dir: "left", label: "Sang trái", step: -1 }, { dir: "right", label: "Sang phải", step: 1 }],
-  3: [{ dir: "left", label: "Sang trái", step: -1 }, { dir: "down", label: "Xuống", step: 1 }],
-  4: [{ dir: "up", label: "Lên", step: -1 }, { dir: "down", label: "Xuống", step: 1 }],
-  5: [{ dir: "left", label: "Sang trái", step: 1 }, { dir: "up", label: "Lên", step: -1 }],
-  6: [{ dir: "left", label: "Sang trái", step: 1 }, { dir: "right", label: "Sang phải", step: -1 }],
-  7: [{ dir: "up", label: "Lên", step: 1 }, { dir: "right", label: "Sang phải", step: -1 }],
-  8: [{ dir: "down", label: "Xuống", step: -1 }, { dir: "up", label: "Lên", step: 1 }],
-};
-
 function cardFace(card, fresh, large) {
   const el = document.createElement("div");
   el.className = `card${card.up ? " is-up" : " is-down"}${fresh ? " is-fresh" : ""}${large ? " is-large" : ""}`;
@@ -86,13 +75,15 @@ function handRow(cards, freshLast, large) {
   return row;
 }
 
-export function createTableView(root, { code, onAction, onMove, onKick, onPeek, onPrepareHand }) {
+export function createTableView(root, { code, onAction, onMoveTo, onKick, onPeek, onPrepareHand }) {
   let historyOpen = false;
   let lastModel = null;
   let pendingPlay = null;
   let feedbackHand = null;
   let feedbackTimer = 0;
-  let reordering = false;
+  let animatedResultHand = null;
+  let autoOpenedHand = null;
+  let focusOwnSeatAfterMove = false;
   let detailId = null;
   let overlayMode = null;
   let kickId = null;
@@ -115,10 +106,6 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
   codeLine.className = "code-line";
   const tools = document.createElement("div");
   tools.className = "code-tools";
-  const moveButton = document.createElement("button");
-  moveButton.type = "button";
-  iconButton(moveButton, "Đổi chỗ", "swap");
-  moveButton.hidden = true;
   const historyButton = document.createElement("button");
   historyButton.type = "button";
   iconButton(historyButton, "Lịch sử", "history");
@@ -147,7 +134,7 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
       // The choice still applies to this table when storage is unavailable.
     }
   });
-  tools.append(redDeck, moveButton, historyButton);
+  tools.append(redDeck, historyButton);
   codeLine.append(createRoomCluster(code), tools);
   top.append(round, codeLine);
 
@@ -264,6 +251,32 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
     });
   }
 
+  function confirmMoveTo(place) {
+    const yes = document.createElement("button");
+    yes.type = "button";
+    styleButton(yes, { tone: "green", shape: "wide" });
+    labelButton(yes, "Có", "check");
+    yes.addEventListener("click", () => {
+      closeOverlay();
+      focusOwnSeatAfterMove = true;
+      onMoveTo(place);
+    });
+    const no = document.createElement("button");
+    no.type = "button";
+    styleButton(no, { tone: "white", shape: "wide" });
+    labelButton(no, "Không", "close");
+    no.addEventListener("click", () => closeOverlay());
+    const actions = document.createElement("div");
+    actions.className = "move-confirm-actions";
+    actions.append(yes, no);
+    openTablePopup({
+      title: "Bạn muốn đổi vị trí?",
+      body: actions,
+      sheetClass: "is-move-confirm",
+      mode: "move",
+    });
+  }
+
   function detailTitle(seat) {
     const title = document.createElement("span");
     title.className = "detail-name";
@@ -283,6 +296,18 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
       nodes.push(score);
     }
     if (seat.publicCards.length > 0) nodes.push(handRow(seat.publicCards, false, true));
+    if (lastModel?.canMoveSeat && onKick && !seat.isMe) {
+      const kick = document.createElement("button");
+      kick.type = "button";
+      kick.className = "detail-kick";
+      styleButton(kick, { tone: "red", shape: "wide" });
+      labelButton(kick, "Mời ra", "exit");
+      kick.addEventListener("click", (event) => {
+        event.stopPropagation();
+        confirmKick(seat);
+      });
+      nodes.push(kick);
+    }
     return nodes;
   }
 
@@ -300,15 +325,8 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
     });
   }
 
-  moveButton.addEventListener("click", () => {
-    reordering = !reordering;
-    detailId = null;
-    if (overlayMode === "detail") closeOverlay();
-    if (lastModel) render(lastModel);
-  });
   historyButton.addEventListener("click", () => {
     historyOpen = !historyOpen;
-    if (historyOpen) reordering = false;
     if (!historyOpen && overlayMode === "history") closeOverlay();
     if (lastModel) render(lastModel);
   });
@@ -454,27 +472,24 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
     }
     pendingPlay = null;
     const previousModel = lastModel;
-    const focusedKey = board.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
+    const focusedKey = focusOwnSeatAfterMove
+      ? `seat-${model.seats.find((seat) => seat.isMe)?.id}`
+      : board.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
+    focusOwnSeatAfterMove = false;
     lastModel = model;
-    if (!model.canReorder) reordering = false;
     if (!screen.isConnected) root.replaceChildren(screen);
     const roundNumber = Math.max(1, model.history.length + (model.phase === "result" ? 0 : 1));
     round.textContent = `Ván ${String(roundNumber).padStart(2, "0")}`;
-    const lobbyStatus = model.action === "ready" ? "Bấm Sẵn sàng tại chỗ của bạn."
+    const lobbyStatus = model.action === "ready" ? "Bấm Sẵn sàng để bắt đầu."
       : model.canDeal ? "Khách đã sẵn sàng. Có thể chia bài."
       : "Đang chờ cả bàn bắt đầu.";
     status.textContent = model.notice || (model.phase === "lobby" ? lobbyStatus : "");
     status.hidden = false;
-    if (historyOpen) reordering = false;
-    moveButton.hidden = !model.canReorder || historyOpen;
-    moveButton.setAttribute("aria-pressed", String(reordering));
-    moveButton.title = reordering ? "Kết thúc đổi chỗ" : "Đổi chỗ";
     historyButton.setAttribute("aria-pressed", String(historyOpen));
     historyButton.title = historyOpen ? "Đóng lịch sử" : "Lịch sử";
     history.hidden = !historyOpen;
     board.hidden = historyOpen;
     board.dataset.phase = model.phase;
-    board.classList.toggle("is-reordering", reordering);
     if (historyOpen) fillHistory(model);
     const mine = model.seats.find((seat) => seat.isMe);
     felt.classList.toggle("has-hand-space", !historyOpen && Boolean(mine?.inHand)
@@ -486,6 +501,8 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
       handProgress.textContent = `${model.peeked.filter(Boolean).length}/3 đã xem`;
     }
     board.replaceChildren();
+    const animateResult = model.phase === "result" && animatedResultHand !== model.handId;
+    if (animateResult) animatedResultHand = model.handId;
     const byPlace = new Map(model.seats.map((seat) => [seat.place, seat]));
     for (const place of PLACES) {
       const seat = byPlace.get(place);
@@ -496,32 +513,59 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
       const isWinner = resultSeat === "win" || resultSeat === "draw";
       const border = readySeat ? " is-ready" : isWinner ? " is-win" : "";
       cell.className = `seat place-${place}${seat?.isMe ? " is-me" : ""}${seat?.isHostSeat ? " is-host" : ""}${border}`;
+      if (resultSeat) {
+        cell.dataset.outcome = resultSeat;
+        if (animateResult) cell.classList.add("result-enter");
+      }
       if (!seat) {
         cell.classList.add("is-empty");
         const empty = document.createElement("span");
         empty.className = "empty-seat-label";
-        empty.textContent = "Chỗ trống";
+        empty.textContent = model.canMoveSeat ? "Chuyển đến đây" : "Chỗ trống";
+        if (model.canMoveSeat) {
+          cell.classList.add("is-movable");
+          cell.tabIndex = 0;
+          cell.dataset.focusKey = `move-to-${place}`;
+          cell.setAttribute("role", "button");
+          cell.setAttribute("aria-label", `Chuyển chỗ của bạn đến vị trí ${place}`);
+          cell.addEventListener("click", () => confirmMoveTo(place));
+          cell.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              confirmMoveTo(place);
+            }
+          });
+        }
         cell.append(empty);
         board.append(cell);
         continue;
       }
-      if (seat.isHostSeat) cell.append(hostCrown());
-      const canDealHere = seat.isMe && seat.isHostSeat && model.canDeal && !reordering;
-      const seatAction = seat.isMe && !reordering
-        && (canDealHere || ["ready", "replay", "replay-locked"].includes(model.action));
-      const head = document.createElement(seatAction ? "button" : "div");
+      const seatAction = seat.isMe && ["ready", "replay", "replay-locked"].includes(model.action) ? model.action : "";
+      const canRevealHere = seat.isMe && model.action === "flip" && seat.cards.length === 3;
+      const head = document.createElement(seatAction || canRevealHere ? "button" : "div");
+      if (seatAction || canRevealHere) head.type = "button";
       head.className = "seat-head";
-      if (seatAction) {
-        head.type = "button";
-        head.setAttribute("aria-label", `Chi tiết chỗ của ${seat.name}`);
-        head.dataset.focusKey = `seat-${seat.id}`;
-      }
       const name = document.createElement("strong");
       name.textContent = seat.name;
       const avatar = document.createElement("span");
       avatar.className = "seat-avatar";
       avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = Array.from(seat.name.trim())[0]?.toLocaleUpperCase("vi") || "♠";
+      if (Number.isInteger(seat.avatar) && seat.avatar >= 1 && seat.avatar <= 8) {
+        const picture = document.createElement("img");
+        picture.src = `assets/images/avatars/avatar-${seat.avatar}.webp`;
+        picture.alt = "";
+        picture.draggable = false;
+        avatar.append(picture);
+      } else {
+        avatar.textContent = Array.from(seat.name.trim())[0]?.toLocaleUpperCase("vi") || "♠";
+      }
+      if (seat.isHostSeat) avatar.append(hostCrown());
+      if (readySeat) {
+        const badge = document.createElement("span");
+        badge.className = "avatar-ready";
+        badge.textContent = "✓";
+        avatar.append(badge);
+      }
       head.append(avatar, name);
       const note = document.createElement("p");
       note.className = "meta";
@@ -533,76 +577,57 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
         note.classList.add("seat-ready-badge");
         note.textContent = "Đã sẵn sàng";
       }
+      if (resultSeat) {
+        const badge = document.createElement("span");
+        badge.className = "seat-outcome";
+        badge.textContent = { win: "Thắng", loss: "Thua", draw: "Hòa" }[resultSeat] || "";
+        note.prepend(badge);
+      }
       const previousSeat = previousModel?.handId === model.handId
         ? previousModel.seats.find((item) => item.id === seat.id)
         : null;
       const freshlyDealt = model.phase === "dealing" && seat.fresh && seat.cards.length > (previousSeat?.cards.length || 0);
-      cell.append(head, handRow(seat.cards, freshlyDealt));
+      const cards = handRow(seat.cards, freshlyDealt);
+      if (canRevealHere) {
+        const revealButton = document.createElement("button");
+        revealButton.type = "button";
+        revealButton.className = "reveal-on-cards";
+        revealButton.dataset.focusKey = `reveal-${seat.id}`;
+        revealButton.setAttribute("aria-label", "Khui bài của bạn");
+        revealButton.textContent = "Khui bài";
+        revealButton.addEventListener("click", () => onAction("flip"));
+        cards.append(revealButton);
+      }
+      cell.append(head, cards);
       if (note.textContent) cell.append(note);
       if (seatAction) {
-        const ready = document.createElement("button");
-        ready.type = "button";
-        ready.className = "seat-ready-button";
-        ready.dataset.focusKey = `ready-${seat.id}`;
-        ready.disabled = model.action === "replay-locked";
-        ready.classList.toggle("is-deal-ready", canDealHere);
-        labelButton(ready, canDealHere ? ACTION.deal : "Sẵn sàng", canDealHere ? "deal" : "check");
-        ready.addEventListener("click", (event) => {
-          event.stopPropagation();
-          onAction(canDealHere ? "deal" : model.action);
-        });
-        cell.append(ready);
+        const seatButton = document.createElement("button");
+        seatButton.type = "button";
+        seatButton.className = "seat-ready-button";
+        seatButton.disabled = seatAction === "replay-locked";
+        seatButton.dataset.focusKey = `ready-${seat.id}`;
+        labelButton(seatButton, ACTION.ready, "check");
+        seatButton.addEventListener("click", () => onAction(seatAction));
+        cell.append(seatButton);
       }
-      if (reordering) {
-        if (!seat.isMe && onKick) {
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "seat-kick";
-          remove.dataset.focusKey = `kick-${seat.id}`;
-          styleButton(remove, { tone: "red", shape: "square" });
-          iconButton(remove, "Mời ra", "exit");
-          remove.addEventListener("click", (event) => {
-            event.stopPropagation();
-            confirmKick(seat);
-          });
-          cell.append(remove);
-        }
-        const actions = document.createElement("div");
-        actions.className = "seat-actions";
-        for (const move of MOVE[place]) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "seat-move";
-          button.dataset.focusKey = `move-${seat.id}-${move.step}`;
-          styleButton(button, { tone: "green", shape: "square" });
-          button.innerHTML = chevronIcon(move.dir);
-          button.setAttribute("aria-label", move.label);
-          button.title = move.label;
-          button.addEventListener("click", (event) => {
-            event.stopPropagation();
-            onMove(seat.id, move.step);
-          });
-          actions.append(button);
-        }
-        cell.append(actions);
-      } else {
-        const showDetail = () => {
-          detailId = seat.id;
-          fillDetail(seat);
-        };
-        cell.addEventListener("click", showDetail);
-        if (!seatAction) {
-          cell.tabIndex = 0;
-          cell.dataset.focusKey = `seat-${seat.id}`;
-          cell.setAttribute("role", "button");
-          cell.setAttribute("aria-label", `Chi tiết chỗ của ${seat.name}`);
-          cell.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              showDetail();
-            }
-          });
-        }
+      const showDetail = () => {
+        detailId = seat.id;
+        fillDetail(seat);
+      };
+      const detailControl = seatAction || canRevealHere ? head : cell;
+      detailControl.addEventListener("click", showDetail);
+      {
+        detailControl.tabIndex = 0;
+        detailControl.dataset.focusKey = `seat-${seat.id}`;
+        if (!seatAction && !canRevealHere) detailControl.setAttribute("role", "button");
+        const outcomeLabel = { win: "Thắng", loss: "Thua", draw: "Hòa" }[resultSeat];
+        detailControl.setAttribute("aria-label", `Chi tiết chỗ của ${seat.name}${outcomeLabel ? `, ${outcomeLabel}, ${seat.label || ""}` : ""}`);
+        if (!seatAction && !canRevealHere) detailControl.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showDetail();
+          }
+        });
       }
       board.append(cell);
     }
@@ -614,7 +639,20 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
     const deckLabel = document.createElement("span");
     deckLabel.className = "deck-label";
     deckLabel.textContent = "Bộ bài";
-    deckCell.append(deck, deckLabel);
+    if (model.canDeal) {
+      const dealButton = document.createElement("button");
+      dealButton.type = "button";
+      dealButton.className = "deck-deal";
+      dealButton.dataset.focusKey = "deal";
+      dealButton.setAttribute("aria-label", ACTION.deal);
+      deck.setAttribute("aria-hidden", "true");
+      deckLabel.textContent = ACTION.deal;
+      dealButton.append(deck, deckLabel);
+      dealButton.addEventListener("click", () => onAction("deal"));
+      deckCell.append(dealButton);
+    } else {
+      deckCell.append(deck, deckLabel);
+    }
     board.append(deckCell);
     if (focusedKey) {
       const nextFocus = board.querySelector(`[data-focus-key="${CSS.escape(focusedKey)}"]`)
@@ -627,22 +665,20 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
     });
 
     if (overlayMode === "kick" && kickId && !model.seats.some((item) => item.id === kickId)) closeOverlay();
-    if (!reordering && overlayMode === "kick") closeOverlay();
     if (overlayMode !== "kick" && overlayMode !== "history" && detailId) {
       const seat = model.seats.find((item) => item.id === detailId);
       if (seat) fillDetail(seat);
       else closeOverlay();
     }
 
-    const readyAction = ["ready", "ready-done", "replay", "replay-done", "replay-locked"].includes(model.action);
-    const labelText = ACTION[model.action];
-    const doneText = {
+    const labelText = model.canDeal ? ACTION.deal : ACTION[model.action];
+    const doneText = model.canDeal ? "" : {
       "ready-done": "Đã sẵn sàng",
       "flip-done": "Đã khui",
       "replay-done": "Đã sẵn sàng",
       "look-pending": "Đang lấy bài...",
     }[model.action];
-    const locked = model.action === "replay-locked";
+    const locked = !model.canDeal && model.action === "replay-locked";
     const tone =
       model.action === "look" || model.action === "look-pending"
         ? "yellow"
@@ -654,12 +690,18 @@ export function createTableView(root, { code, onAction, onMove, onKick, onPeek, 
           ? "white"
           : "green";
     styleButton(action, { tone, shape: "wide" });
-    action.hidden = readyAction || (!labelText && !doneText);
+    action.hidden = model.canDeal || ["ready", "ready-done", "replay", "replay-done", "replay-locked", "flip", "flip-done"].includes(model.action) || (!labelText && !doneText);
     action.disabled = Boolean(doneText) || locked;
-    action.dataset.action = labelText && !doneText && !locked ? model.action : "";
+    action.dataset.action = labelText && !doneText && !locked ? (model.canDeal ? "deal" : model.action) : "";
     const actionIcon = { look: "eye", "look-pending": "eye", flip: "reveal", "flip-done": "reveal" }[model.action] || "check";
     labelButton(action, doneText || labelText || "", actionIcon);
-    action.classList.toggle("is-emphasized", !model.canDeal && !action.disabled);
+    action.classList.toggle("is-emphasized", !action.disabled);
+    if (model.phase === "play" && mine?.inHand && mine.hand.length === 3 && autoOpenedHand !== model.handId) {
+      autoOpenedHand = model.handId;
+      queueMicrotask(() => {
+        if (lastModel?.handId === model.handId && lastModel.phase === "play") privateHand.open();
+      });
+    }
   }
 
   function renderWaiting() {

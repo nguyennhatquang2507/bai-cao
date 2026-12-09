@@ -1,6 +1,6 @@
 import { roomNet } from "./core.js";
-import { createGuestSession } from "./guest.js";
-import { createHostSession } from "./host.js";
+import { createGuestSession } from "./guest.js?v=20261209-avatar";
+import { createHostSession } from "./host.js?v=20261209-avatar";
 import {
   bindKeyboardSafeOverlays,
   describeNetError,
@@ -16,8 +16,8 @@ import {
   userId,
   userName,
 } from "./shared/index.js";
-import { showHome } from "./view-home.js";
-import { createTableView } from "./view-table.js";
+import { showHome } from "./view-home.js?v=20261209-squeeze";
+import { createTableView } from "./view-table.js?v=20261209-review-actions5";
 
 const root = document.querySelector("#app");
 
@@ -88,7 +88,7 @@ function mountTable(code) {
   const table = createTableView(root, {
     code,
     onAction: (action) => session?.[action]?.(),
-    onMove: (id, direction) => session?.move(id, direction),
+    onMoveTo: (place) => session?.moveTo(place),
     onKick: (id, ban) => session?.kick?.(id, ban),
     onPeek: (index) => session?.peek?.(index),
     onPrepareHand: () => session?.prepareHand?.(),

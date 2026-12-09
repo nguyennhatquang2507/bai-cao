@@ -19,8 +19,8 @@ export function showHome(root, options) {
   fillList(how, [
     "Tạo phòng rồi gửi link địa chỉ phòng, hoặc bấm mã phòng để copy rồi gửi bạn bè.",
     "Bạn bè mở link hoặc tick Đã có phòng, nhập mã, rồi Vào phòng.",
-    "Mọi người bấm Sẵn sàng. Chủ phòng bấm Chia bài.",
-    "Mỗi người 3 lá úp. Xem bài chỉ mở trên máy mình.",
+    "Khách bấm Sẵn sàng tại chỗ ngồi. Khi tất cả đã sẵn sàng, chủ phòng bấm Chia bài ở giữa bàn.",
+    "Mỗi người 3 lá úp. Sau khi chia, nặn bài riêng trên máy mình.",
     "Khui bài thì cả phòng thấy. Ai cao nhất thắng; hòa thì mỗi người hòa +1.",
   ]);
   const ruleTitle = document.createElement("h2");

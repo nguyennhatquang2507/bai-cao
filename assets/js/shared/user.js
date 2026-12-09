@@ -2,7 +2,7 @@
  * Hồ sơ user dùng chung mọi game trên cùng origin GitHub Pages.
  * Key localStorage: `game-user` (object: `id`, `name`, …).
  *
- * Khi clone / tạo game mới: BẮT BUỘC copy nguyên thư mục `js/shared/` (gồm user.js),
+ * Khi clone / tạo game mới: BẮT BUỘC copy nguyên thư mục `assets/js/shared/` (gồm user.js),
  * giữ nguyên key `game-user` và API (`userId`, `userName`, `setUserName`, …).
  * Không đổi tên key, không tách id ra key khác — để các game đọc cùng một hồ sơ.
  * File game chỉ import từ `./shared/index.js`, không import file con shared trực tiếp.

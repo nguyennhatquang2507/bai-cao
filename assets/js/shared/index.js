@@ -25,7 +25,7 @@ export {
 } from "./user.js";
 
 export { createEntry } from "./entry.js";
-export { buttonIcon, iconButton, labelButton } from "./button-icon.js";
+export { buttonIcon, iconButton, labelButton } from "./button-icon.js?v=20261209-squeeze";
 
 export {
   ROOM_CODE_PATTERN,

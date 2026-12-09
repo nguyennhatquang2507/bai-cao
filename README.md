@@ -71,3 +71,15 @@ Rồi mở http://127.0.0.1:8765/
 Script in thêm địa chỉ cho điện thoại cùng Wi-Fi. Hai tab trên cùng một máy chơi được với nhau. Tắt bằng Ctrl+C.
 
 Không mở thẳng file `index.html`. Trình duyệt sẽ chặn trò chơi. Máy vẫn cần mạng để tạo phòng.
+
+
+### Sửa giao diện trang chủ
+
+Để sửa `assets/css/home.scss`, cài công cụ một lần rồi build CSS:
+
+```bash
+npm install
+npm run build:css
+```
+
+Trong lúc chỉnh sửa, chạy `npm run watch:css` để tự biên dịch khi SCSS thay đổi; dừng watcher bằng Ctrl+C. Trình duyệt và GitHub Pages dùng trực tiếp `assets/css/home.css` đã biên dịch. Các file CSS còn lại được sửa trực tiếp.

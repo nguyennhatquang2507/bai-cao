@@ -1,0 +1,11 @@
+{
+  "name": "bai-cao",
+  "private": true,
+  "scripts": {
+    "build:css": "sass --no-source-map assets/css/home.scss assets/css/home.css",
+    "watch:css": "sass --no-source-map --watch assets/css/home.scss:assets/css/home.css"
+  },
+  "devDependencies": {
+    "sass": "1.89.2"
+  }
+}

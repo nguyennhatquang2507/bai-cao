@@ -17,7 +17,7 @@ description: >-
 - Sửa điểm **Thắng** (thắng/hòa +1), chỗ hiện điểm trên ô / popup chi tiết
 - Sửa **Xem bài** (peek riêng) vs **Khui bài** (công bố cả phòng)
 - Sửa chia bài, sẵn sàng, kết quả, lịch sử, ô bàn
-- Sửa `js/cards.js`, `round.js`, `host.js`, `guest.js`, `visible.js`, `view-table.js`
+- Sửa `assets/js/cards.js`, `round.js`, `host.js`, `guest.js`, `visible.js`, `view-table.js`
 
 Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. Đọc `DOMAIN.md` trước mọi thay đổi người chơi thấy.
 
@@ -40,14 +40,14 @@ Vỏ nút/header/footer, `user.js`, form trang chủ → skill `vo-game-shell`. 
 
 | File | Việc |
 |------|------|
-| `js/cards.js` | `scoreHand`, `isBaCao`, `handLabel`, `judgeHands` |
-| `js/round.js` | phòng, chia, flip, `finishHand` (+ điểm thắng/hòa) + lịch sử (players theo chỗ, snapshot `deck`)/`result.baCao`; khóa replay `REPLAY_GUARD_MS` sau `resultAt` |
-| `js/deck-box.js` | xào kín; trả `deck` snapshot cho audit lịch sử |
-| `js/host.js` | chủ phòng, deck box, `look` / `peek` / `flip`, gọi `judgeHands`; tốc độ chia theo số người (`dealMsForCount`); tên join qua `cleanName` từ `user.js` |
-| `js/guest.js` | khách; `peeked` + `pendingPeek`; nhận `your-cards` |
-| `js/visible.js` | model bàn: `peeked`, `canPeek`, `label`, `wins`, action look→flip |
-| `js/view-table.js` | hàng lớn bấm từng lá, hiệu ứng peek, ô bàn, popup chi tiết / kết quả / lịch sử |
-| `css/table.css` | ô bàn, bộ bài giữa (`is-shuffling`: flash nhẹ + lắc một nhịp ~0,8s; `SHUFFLE_MS` host khớp rồi mới chia) |
+| `assets/js/cards.js` | `scoreHand`, `isBaCao`, `handLabel`, `judgeHands` |
+| `assets/js/round.js` | phòng, chia, flip, `finishHand` (+ điểm thắng/hòa) + lịch sử (players theo chỗ, snapshot `deck`)/`result.baCao`; khóa replay `REPLAY_GUARD_MS` sau `resultAt` |
+| `assets/js/deck-box.js` | xào kín; trả `deck` snapshot cho audit lịch sử |
+| `assets/js/host.js` | chủ phòng, deck box, `look` / `peek` / `flip`, gọi `judgeHands`; tốc độ chia theo số người (`dealMsForCount`); tên join qua `cleanName` từ `user.js` |
+| `assets/js/guest.js` | khách; `peeked` + `pendingPeek`; nhận `your-cards` |
+| `assets/js/visible.js` | model bàn: `peeked`, `canPeek`, `label`, `wins`, action look→flip |
+| `assets/js/view-table.js` | hàng lớn bấm từng lá, hiệu ứng peek, ô bàn, popup chi tiết / kết quả / lịch sử |
+| `assets/css/table.css` | ô bàn, bộ bài giữa (`is-shuffling`: flash nhẹ + lắc một nhịp ~0,8s; `SHUFFLE_MS` host khớp rồi mới chia) |
 
 ## Xem bài (private)
 
