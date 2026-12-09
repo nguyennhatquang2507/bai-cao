@@ -1,6 +1,6 @@
 import { acceptSnapshot, msUntilReplayOpen } from "./round.js";
 import { isFresh, parseWire } from "./shared/index.js";
-import { toVisible } from "./visible.js";
+import { toVisible } from "./visible.js?v=20261209-avatar";
 
 export function createGuestSession({ myId, send, onChange }) {
   let room = null;
@@ -138,7 +138,6 @@ export function createGuestSession({ myId, send, onChange }) {
     replay() {
       send({ type: "replay" });
     },
-    move() {},
     destroy() {
       clearTimeout(lookTimer);
       clearTimeout(replayUnlockTimer);

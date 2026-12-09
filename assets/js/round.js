@@ -20,13 +20,19 @@ function firstFreePlace(seats) {
   return null;
 }
 
+function randomFreeAvatar(seats) {
+  const used = new Set(seats.map((seat) => seat.avatar));
+  const available = Array.from({ length: 8 }, (_, index) => index + 1).filter((avatar) => !used.has(avatar));
+  return available[Math.floor(Math.random() * available.length)];
+}
+
 export function createRoom(player) {
   return {
     seq: 0,
     handId: 0,
     hostId: player.id,
     phase: "lobby",
-    seats: [{ id: player.id, name: player.name, inHand: true, place: 1 }],
+    seats: [{ id: player.id, name: player.name, avatar: randomFreeAvatar([]), inHand: true, place: 1 }],
     ready: {},
     flipped: {},
     replay: {},
@@ -65,7 +71,7 @@ export function addSeat(room, player) {
     ...room,
     seats: [
       ...room.seats,
-      { id: player.id, name: player.name, inHand: room.phase === "lobby", place },
+      { id: player.id, name: player.name, avatar: randomFreeAvatar(room.seats), inHand: room.phase === "lobby", place },
     ],
     stats: { ...room.stats, [player.id]: blankStats() },
   };
@@ -88,22 +94,14 @@ export function dealOrder(room) {
   return room.seats.slice().sort((a, b) => a.place - b.place);
 }
 
-export function moveSeat(room, id, direction) {
+export function moveSeatTo(room, id, place) {
   if (room.phase !== "lobby" && room.phase !== "result") return room;
-  if (direction !== -1 && direction !== 1) return room;
+  if (!Number.isInteger(place) || place < 1 || place > 8) return room;
   const seat = room.seats.find((item) => item.id === id);
-  if (!seat) return room;
-  const nextPlace = direction === 1
-    ? (seat.place === 8 ? 1 : seat.place + 1)
-    : (seat.place === 1 ? 8 : seat.place - 1);
-  const other = room.seats.find((item) => item.place === nextPlace);
+  if (!seat || room.seats.some((item) => item.place === place)) return room;
   return {
     ...room,
-    seats: room.seats.map((item) => {
-      if (item.id === id) return { ...item, place: nextPlace };
-      if (other && item.id === other.id) return { ...item, place: seat.place };
-      return item;
-    }),
+    seats: room.seats.map((item) => item.id === id ? { ...item, place } : item),
   };
 }
 

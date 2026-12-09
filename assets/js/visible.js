@@ -1,5 +1,5 @@
 import { handLabel, isBaCao, scoreHand } from "./cards.js";
-import { allReady, allReplay, canMarkReplay } from "./round.js";
+import { allReady, allReplay, canMarkReplay } from "./round.js?v=20261209-seat";
 
 function faceUp(cards) {
   return (cards || []).map((card) => ({ ...card, up: true }));
@@ -63,6 +63,7 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
     return {
     id: seat.id,
     name: seat.name,
+    avatar: seat.avatar,
     place: seat.place,
     isMe: seat.id === myId,
     isHostSeat: seat.id === room.hostId,
@@ -96,7 +97,7 @@ export function toVisible({ room, myId, myCards, peeked, isHost, lookPending, no
     canPeek: room.phase === "play" && inHand && !allPeeked && !lookPending,
     canDeal,
     notice: notice || "",
-    canReorder: isHost && (room.phase === "lobby" || room.phase === "result"),
+    canMoveSeat: isHost && (room.phase === "lobby" || room.phase === "result"),
     shuffling: room.phase === "shuffling",
     history: [...(room.history || [])].reverse(),
   };

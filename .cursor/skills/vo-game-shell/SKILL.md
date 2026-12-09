@@ -3,7 +3,7 @@ name: vo-game-shell
 description: >-
   Builds or adjusts the shared vanilla HTML/CSS/JS game shell for this project:
   header/footer, neon buttons via styleButton, room-code cluster, keyboard-safe
-  popups, js/shared/ (user, entry, net, route, shell, messages + index.js barrel),
+  popups, assets/js/shared/ (user, entry, net, route, shell, messages + index.js barrel),
   per-game core.js (peerPrefix), home guide, and copying the shell into a new
   game repo. Use when changing shell UI, shared modules, core.js peerPrefix,
   view-home.js guide, play.sh, cloning/scaffolding a new WebRTC game on GitHub
@@ -15,7 +15,7 @@ description: >-
 ## Khi nào dùng
 
 - Sửa header, footer, nút neon, nút mã phòng, popup, thoát phòng
-- Sửa module trong `js/shared/` (user, entry, net, route, shell, messages)
+- Sửa module trong `assets/js/shared/` (user, entry, net, route, shell, messages)
 - Sửa hướng dẫn trang chủ riêng game (`view-home.js`)
 - Thêm nút/màn hình theo đúng vỏ hiện tại
 - Copy / clone vỏ sang game mới cùng kiểu WebRTC + GitHub Pages
@@ -27,17 +27,17 @@ Không dùng skill này để đổi luật bài cào (nút, ba cào, xem/khui) 
 1. Đọc `DOMAIN.md` trước. Sửa xong mà đổi thứ người chơi thấy thì cập nhật `DOMAIN.md` cùng lượt.
 2. Không React, không build, không unit test, không tự commit/push.
 3. Việc chưa rõ thì hỏi lại.
-4. File ngoài `js/shared/` chỉ `import … from "./shared/index.js"` — không import `shared/user.js` (v.v.) trực tiếp.
+4. File ngoài `assets/js/shared/` chỉ `import … from "./shared/index.js"` — không import `shared/user.js` (v.v.) trực tiếp.
 
 ## Clone game mới — checklist bắt buộc
 
 Khi user bảo clone / tạo game mới từ bài cào (hoặc copy vỏ):
 
 1. **Header + footer dùng chung** — copy nguyên `.shell-header` và `.shell-footer`. Game mới **chỉ khác body** (`#app`: trang chủ, bàn, luật). Đổi chữ tiêu đề header; footer © giữ nguyên. Game bài giữ ♠ ♥ ♦ ♣; game khác có thể bỏ chất.
-2. **Luôn copy nguyên thư mục `js/shared/`** — gồm `index.js`, shell, user, entry, net, route, messages. Không nhét prefix/tên game vào shared.
+2. **Luôn copy nguyên thư mục `assets/js/shared/`** — gồm `index.js`, shell, user, entry, net, route, messages. Không nhét prefix/tên game vào shared.
 3. Giữ nguyên `localStorage` key **`game-user`**, `sessionStorage` key **`game-has-room`**, và field `id` / `name`.
-4. **Tạo `js/core.js` riêng game** — `GAME.id` / `title` / `peerPrefix`, rồi `roomNet = createRoomNet({ peerPrefix })` import từ `./shared/index.js`.
-5. Copy thêm: `css/shell.css`, `css/home.css`, khối `.shell` trong HTML.
+4. **Tạo `assets/js/core.js` riêng game** — `GAME.id` / `title` / `peerPrefix`, rồi `roomNet = createRoomNet({ peerPrefix })` import từ `./shared/index.js`.
+5. Copy thêm: `assets/css/shell.css`, `assets/css/home.css`, khối `.shell` trong HTML.
 6. Game mới import API dùng chung chỉ từ `./shared/index.js`; `roomNet` từ `core.js`.
 7. Không viết lại shared “cho gọn” — cùng origin thì cùng hồ sơ và checkbox **Đã có phòng**.
 8. `view-home.js` của game mới: gọi `createEntry`, rồi tự viết (hoặc bỏ) block **Cách chơi** / **Luật**.
@@ -46,27 +46,27 @@ Khi user bảo clone / tạo game mới từ bài cào (hoặc copy vỏ):
 
 | File | Việc |
 |------|------|
-| `css/shell.css` | Font, palette `:root`, nút, header/footer, overlay bàn phím |
-| `css/home.css` | Layout form vào phòng và `home-guide` |
-| `js/shared/index.js` | **Barrel bắt buộc.** Re-export toàn bộ API shared |
-| `js/shared/shell.js` | `styleButton`, `chevronIcon`, `createRoomCluster`, `setupShellNav`, `bindKeyboardSafeOverlays` |
-| `js/shared/user.js` | Hồ sơ chung key `game-user` |
-| `js/shared/entry.js` | Form tên / **Đã có phòng** / Tạo·Vào phòng; key `game-has-room` |
-| `js/shared/net.js` | Mã phòng + `createRoomNet({ peerPrefix })` |
-| `js/shared/route.js` | URL `/` trang chủ, `/{mã}` vào bàn |
-| `js/shared/messages.js` | `parseWire`, `isFresh`, `describeNetError` |
-| `js/core.js` | **Riêng từng game.** `GAME` + `roomNet` |
-| `js/view-home.js` | Ghép `createEntry` + hướng dẫn riêng game |
+| `assets/css/shell.css` | Font, palette `:root`, nút, header/footer, overlay bàn phím |
+| `assets/css/home.css` | Layout form vào phòng và `home-guide` |
+| `assets/js/shared/index.js` | **Barrel bắt buộc.** Re-export toàn bộ API shared |
+| `assets/js/shared/shell.js` | `styleButton`, `chevronIcon`, `createRoomCluster`, `setupShellNav`, `bindKeyboardSafeOverlays` |
+| `assets/js/shared/user.js` | Hồ sơ chung key `game-user` |
+| `assets/js/shared/entry.js` | Form tên / **Đã có phòng** / Tạo·Vào phòng; key `game-has-room` |
+| `assets/js/shared/net.js` | Mã phòng + `createRoomNet({ peerPrefix })` |
+| `assets/js/shared/route.js` | URL `/` trang chủ, `/{mã}` vào bàn |
+| `assets/js/shared/messages.js` | `parseWire`, `isFresh`, `describeNetError` |
+| `assets/js/core.js` | **Riêng từng game.** `GAME` + `roomNet` |
+| `assets/js/view-home.js` | Ghép `createEntry` + hướng dẫn riêng game |
 | `index.html` / `404.html` | Khối `.shell`: header + footer dùng chung, `#app` body riêng |
 
-## User (`js/shared/user.js`)
+## User (`assets/js/shared/user.js`)
 
 - Object JSON key `game-user`: `id` (máy bền), `name`, …
 - `userId()`; tin `join` gửi `device: userId()`. `newPlayerId()` cho chỗ ngồi.
 - Tên: 1–`NAME_MAX_LENGTH` ký tự.
 - Game gọi API qua `./shared/index.js`, không `setItem` hồ sơ riêng.
 
-## Entry (`js/shared/entry.js`)
+## Entry (`assets/js/shared/entry.js`)
 
 - `createEntry(options)` trả về `section.home`; game tự thêm guide.
 - Checkbox **Đã có phòng**: `sessionStorage` key **`game-has-room`**.
@@ -95,7 +95,7 @@ button.innerHTML = chevronIcon("left");
 
 - Shared `net` / `route`: không hard-code tên game.
 - `core.js`: `GAME.peerPrefix` + `roomNet`. Bài cào: `bai-cao-` → `bai-cao-abcde`.
-- Clone: copy `js/shared/` nguyên; đổi `peerPrefix` trong `core.js`.
+- Clone: copy `assets/js/shared/` nguyên; đổi `peerPrefix` trong `core.js`.
 
 ## Popup và bàn phím
 

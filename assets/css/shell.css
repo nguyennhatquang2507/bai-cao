@@ -1,4 +1,4 @@
-/* Vỏ dùng chung. Game sau copy file này, js/shell.js và khối .shell trong index.html, rồi đổi tên trong header. */
+/* Vỏ dùng chung. Game sau copy file này, assets/js/shared/ và khối .shell trong index.html, rồi đổi tên trong header. */
 
 :root {
   color-scheme: dark;
